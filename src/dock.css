@@ -1,9 +1,62 @@
-/* Only used with the optional two-panel layout. */
+/* Top panel shared by the Cinnamon and Plank layouts. */
 #panel.panel-top {
   background-color: $glass;
-  padding: 0 8px;
+  padding: 0 5px;
   font-weight: normal;
   box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}
+#panel.panel-top #panelLeft {
+  spacing: 0;
+}
+#panel.panel-top #panelLeft .system-status-icon {
+  padding: 0;
+}
+#panel.panel-top .window-list-box {
+  padding: 0 4px;
+  spacing: 4px;
+}
+#panel.panel-top .window-list-item-box.top {
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  font-weight: normal;
+}
+#panel.panel-top .window-list-item-label {
+  font-weight: normal;
+}
+#panel.panel-top #panelRight {
+  spacing: 0;
+  padding-right: 6px;
+}
+.panel-top .applet-separator {
+  padding: 5px 4px;
+}
+.panel-top .applet-separator-line {
+  background-color: $edge;
+}
+.panel-top .applet-cornerbar {
+  width: 2px;
+  border: none;
+  background-color: transparent;
+}
+#panel.panel-top .applet-label {
+  font-weight: normal;
+  color: $ink;
+}
+/* Centering the padded label shifts the clock digits down one pixel. */
+#panel.panel-top #panelRight .applet-label {
+  padding-top: 2px;
+}
+#panel.panel-top .applet-box {
+  border-radius: 6px;
+}
+/* The applet contains the icon. Avoid adding a second gap around each glyph. */
+#panel.panel-top #panelRight .applet-box {
+  padding: 0 7px;
+  spacing: 4px;
+}
+#panel.panel-top #panelRight .system-status-icon {
+  padding: 0;
 }
 #panel.panel-bottom {
   background-color: transparent;

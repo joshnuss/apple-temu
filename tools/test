@@ -6,6 +6,11 @@ HOME=$(mktemp -d)
 export HOME
 trap 'rm -rf "$HOME"' EXIT
 export XDG_DATA_HOME="$HOME/with spaces" XDG_CONFIG_HOME="$HOME/.config" GSETTINGS_BACKEND=keyfile
+# Never launch a real dock from the settings tests.
+mkdir "$HOME/bin"
+printf '%s\n' '#!/bin/sh' 'exit "${PLANK_STATUS:-0}"' > "$HOME/bin/plank"
+chmod +x "$HOME/bin/plank"
+export PATH="$HOME/bin:$PATH" XDG_SESSION_TYPE=x11
 gsettings set org.cinnamon.desktop.interface gtk-theme "Mint-Y-Dark"
 gsettings set org.cinnamon.desktop.background.slideshow slideshow-enabled true
 gsettings set org.cinnamon.desktop.background picture-uri "file:///tmp/Old%20Wallpaper.jpg"
@@ -25,9 +30,23 @@ import gi
 from pathlib import Path
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
-for icon in Path(os.environ["XDG_DATA_HOME"],"apple-temu").rglob('*.svg'):
+root = Path(os.environ["XDG_DATA_HOME"], "apple-temu")
+for sheet in root.glob("themes/*/gtk-*/gtk*.css"):
+    css = sheet.read_text()
+    for action in ("close", "minimize", "maximize"):
+        for state in ("hover", "active"):
+            rule = css.split(f".{action}:{state}:backdrop {{", 1)[1].split("}", 1)[0]
+            assert f'-{action}-{state}.svg' in rule and "color: transparent" in rule, sheet
+for icon in root.rglob('*.svg'):
     pix = GdkPixbuf.Pixbuf.new_from_file_at_size(str(icon), 128, 128)
     assert pix.get_width() == 128
+    if icon.name in ("linuxmint-logo-ring-symbolic.svg", "linuxmint-logo-leaf-symbolic.svg"):
+        for height in (24, 26, 30):
+            panel = GdkPixbuf.Pixbuf.new_from_file_at_size(str(icon), height, height)
+            data = panel.get_pixels()
+            stride = panel.get_rowstride()
+            rows = [y for y in range(height) if any(data[y*stride+3:y*stride+4*height:4])]
+            assert rows and min(rows) == height - 1 - max(rows) >= height // 6, (icon, height)
     if icon.name.endswith(("-close.svg", "-maximize.svg", "-minimize.svg")):
         assert pix.get_has_alpha() and pix.get_pixels()[3] == 0
         assert pix.get_pixels()[64 * pix.get_rowstride() + 64 * 4 + 3] == 255
@@ -51,6 +70,19 @@ test "$(gsettings get org.cinnamon panels-enabled)" = "$panels"
 test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:0:bottom']"
 gsettings get org.cinnamon enabled-applets | grep -q 'panel2:center:0:grouped-window-list@cinnamon.org:21'
 gsettings get org.cinnamon.desktop.background picture-uri | grep -q Alpine.svg
+./apple-temu dark --compact
+gsettings get org.cinnamon panels-autohide | grep -q '1:intel'
+gsettings get org.cinnamon panels-height | grep -q '1:26'
+./apple-temu light
+for gtk in gtk-3.0 gtk-4.0; do
+    css="$XDG_DATA_HOME/themes/Apple-Temu-Light/$gtk/gtk.css"
+    grep -q "min-height: 30px" "$css"
+    grep -q "min-height: 26px" "$css"
+done
+./apple-temu light --no-compact
+gsettings get org.cinnamon panels-autohide | grep -q '1:false'
+test ! -f "$XDG_DATA_HOME/apple-temu/.compact"
+gsettings get org.cinnamon panels-height | grep -q '1:26'
 ./apple-temu light --desktop
 ./apple-temu uninstall
 test "$(gsettings get org.cinnamon enabled-applets)" = "$applets"
@@ -63,16 +95,58 @@ test "$(gsettings get org.cinnamon.desktop.background picture-uri)" = "'file:///
 test ! -e "$XDG_DATA_HOME/apple-temu"
 test -z "$(find "$XDG_DATA_HOME" -type l -print -quit)"
 # A bottom panel per monitor, with both types of window list.
+menu="$XDG_CONFIG_HOME/cinnamon/spices/menu@cinnamon.org/0.json"
+mkdir -p "$(dirname "$menu")"
+echo '{"menu-custom":{"value":true},"menu-icon":{"value":"linuxmint-logo-leaf-symbolic"},"menu-icon-size":{"value":32}}' >"$menu"
 gsettings set org.cinnamon panels-enabled "['1:0:bottom', '2:1:bottom']"
 gsettings set org.cinnamon panels-height "['1:38', '2:37']"
+gsettings set org.cinnamon panel-zone-symbolic-icon-sizes '[{"panelId":1,"left":28,"center":28,"right":16},{"panelId":2,"left":28,"center":28,"right":28},{"panelId":3,"left":28,"center":28,"right":28}]'
 gsettings set org.cinnamon panels-autohide "['1:true', '2:true']"
 gsettings set org.cinnamon enabled-applets "['panel1:left:0:menu@cinnamon.org:0', 'panel1:left:1:grouped-window-list@cinnamon.org:2', 'panel2:right:2:window-list@cinnamon.org:20', 'panel2:left:1:grouped-window-list@cinnamon.org:30', 'panel2:right:4:calendar@cinnamon.org:23']"
 before=$(gsettings list-recursively org.cinnamon | sort)
 ./apple-temu light
 ./apple-temu light --desktop
 test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:1:top', '3:0:bottom', '4:1:bottom']"
+./apple-temu light --compact
+grep -q '"value": 24' "$menu"
+for size in 1:26 2:26 3:68 4:68; do
+    gsettings get org.cinnamon panels-height | grep -q "$size"
+done
+for id in 1 2 3 4; do
+    gsettings get org.cinnamon panels-autohide | grep -q "$id:intel"
+done
+/usr/bin/python3 - <<'PYTEST'
+import json
+from gi.repository import Gio
+settings = Gio.Settings.new("org.cinnamon")
+zones = json.loads(settings.get_string("panel-zone-symbolic-icon-sizes"))
+assert {row["panelId"]: row["right"] for row in zones} == {1: 16, 2: 16, 3: 28}
+sizes = json.loads(settings.get_string("panel-zone-icon-sizes"))
+assert {row["panelId"]: row["center"] for row in sizes} == {1: 16, 2: 16, 3: 44, 4: 44}
+PYTEST
 test "$(gsettings get org.cinnamon enabled-applets)" = "['panel1:left:0:menu@cinnamon.org:0', 'panel3:center:0:grouped-window-list@cinnamon.org:2', 'panel2:right:2:window-list@cinnamon.org:20', 'panel4:center:0:grouped-window-list@cinnamon.org:30', 'panel2:right:4:calendar@cinnamon.org:23']"
+native=$(gsettings get org.cinnamon panels-enabled)
+pins=$(gsettings get org.cinnamon enabled-applets)
+if PLANK_STATUS=1 ./apple-temu light --plank 2>"$HOME/error"; then exit 1; fi
+grep -q "Plank failed" "$HOME/error"
+test "$(gsettings get org.cinnamon panels-enabled)" = "$native"
+./apple-temu light --plank
+./apple-temu dark
+test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:1:top']"
+test "$(gsettings get org.cinnamon enabled-applets)" = "$pins"
 ./apple-temu dark --desktop
+test "$(gsettings get org.cinnamon panels-enabled)" = "$native"
+test "$(gsettings get org.cinnamon enabled-applets)" = "$pins"
+./apple-temu uninstall
+grep -q '"value": 32' "$menu"
+test "$(gsettings list-recursively org.cinnamon | sort)" = "$before"
+./apple-temu light --plank --compact
+gsettings set org.cinnamon panels-height "['1:24', '2:24', '3:68', '4:68']"
+./apple-temu light --compact
+for size in 1:26 2:26 3:68 4:68; do
+    gsettings get org.cinnamon panels-height | grep -q "$size"
+done
+test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:1:top']"
 ./apple-temu uninstall
 test "$(gsettings list-recursively org.cinnamon | sort)" = "$before"
 

@@ -1,0 +1,20 @@
+/* Only shrink conventional window frames. App header bars contain controls. */
+headerbar.default-decoration, .titlebar.default-decoration {
+  min-height: 30px;
+  padding: 1px 12px;
+}
+
+/* Balance Muffin's bottom frame inset against the button row. */
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration,
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration:backdrop {
+  border-radius: 10px 10px 8px 8px;
+}
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration headerbar.default-decoration {
+  min-height: 26px;
+  padding: 6px 12px 0;
+}
+
+menubar > menuitem, .menubar > menuitem, menubar > item {
+  padding: 4px 8px;
+  margin: 1px;
+}

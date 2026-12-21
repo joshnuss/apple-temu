@@ -8,20 +8,61 @@ window.csd:not(.popup):not(.maximized):not(.tiled) decoration {
   box-shadow: 0 9px 28px rgba(0,0,0,.19), 0 0 0 1px $edge;
 }
 
-menu {
-  padding: 5px;
-  background-color: $base;
-  border-radius: 9px;
+menubar, .menubar {
+  padding: 0 4px;
 }
 
-menu menuitem {
+menubar > menuitem, .menubar > menuitem {
   padding: 4px 9px;
+  margin: 2px 1px;
   border-radius: 5px;
 }
 
-menu menuitem:hover {
+menubar > menuitem:hover, .menubar > menuitem:hover {
+  background-color: $selected;
+  color: $ink;
+}
+
+/* Give the menu and its separate popup window matching corners. */
+window.background.popup.csd, window.background.popup.csd:backdrop {
+  border-radius: 10px;
+  background-color: transparent;
+}
+window.popup.csd decoration, window.popup.csd decoration:backdrop {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.18), 0 0 0 1px $edge;
+}
+
+menu, .menu, .csd menu, .csd .menu {
+  padding: 6px;
+  background-color: $base;
+  color: $ink;
+  border-radius: 10px;
+}
+
+menu menuitem, .menu menuitem {
+  min-height: 18px;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+menu separator, .csd menu separator, .menu separator, .csd .menu separator {
+  margin: 4px 8px;
+  background-color: $edge;
+}
+
+menu menuitem:hover, .menu menuitem:hover {
   color: white;
   background-color: $accent;
+}
+
+menu menuitem > label:dir(ltr) { padding-left: 4px; }
+menu menuitem > label:dir(rtl) { padding-right: 4px; }
+menu menuitem accelerator:dir(ltr) { margin-left: 18px; }
+menu menuitem accelerator:dir(rtl) { margin-right: 18px; }
+
+menu menuitem:hover accelerator, .menu menuitem:hover accelerator {
+  color: rgba(255,255,255,.9);
 }
 
 .nemo-window toolbar, .nemo-window menubar {
@@ -69,8 +110,8 @@ window.csd:not(.maximized):not(.tiled):not(.fullscreen):not(.popup) > box > stat
  * Give it space below the client to round the frame without cutting into it. */
 window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration,
 window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration:backdrop {
-  padding: 0 0 10px;
-  border-radius: 12px 12px 10px 10px;
+  padding: 0 0 6px;
+  border-radius: 12px 12px 8px 8px;
   background-color: $base;
   box-shadow: 0 0 0 1px $edge;
 }
@@ -90,6 +131,48 @@ window.csd:not(.popup):not(.maximized):not(.fullscreen):not(.tiled) decoration:b
 /* Muffin subtracts the footer inset from its button layout height. Offset the
  * button row by half that inset, keeping the 35px title bar unchanged. */
 window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration headerbar.default-decoration {
-  min-height: 25px;
-  padding: 10px 14px 0;
+  min-height: 29px;
+  padding: 6px 14px 0;
+}
+
+/* Nemo puts the view controls and zoom slider beside GtkStatusbar in a box.
+ * The rounded frame already supplies the space beneath this row. */
+.nemo-window box.toolbar > button {
+  min-width: 24px;
+  min-height: 20px;
+  margin-top: 6px;
+  padding: 0;
+  border-radius: 6px;
+}
+.nemo-window box.toolbar > button:first-child:dir(ltr) { margin-left: 10px; }
+.nemo-window box.toolbar > button:first-child:dir(rtl) { margin-right: 10px; }
+.nemo-window box.toolbar > scale {
+  margin: 6px 8px 0;
+  padding: 2px 3px;
+}
+.nemo-window box.toolbar > separator {
+  margin: 10px 0 4px;
+}
+.nemo-window box.toolbar > statusbar {
+  padding: 6px 0 0;
+  min-height: 20px;
+}
+.xed-window statusbar {
+  padding: 6px 12px 0;
+}
+
+/* Maximized and tiled frames don't supply the lower inset. */
+.xed-window.maximized statusbar, .xed-window.tiled statusbar {
+  padding: 3px 12px;
+}
+.nemo-window.maximized box.toolbar > button, .nemo-window.tiled box.toolbar > button,
+.nemo-window.maximized box.toolbar > scale, .nemo-window.tiled box.toolbar > scale {
+  margin-top: 3px;
+  margin-bottom: 3px;
+}
+.nemo-window.maximized box.toolbar > statusbar, .nemo-window.tiled box.toolbar > statusbar {
+  padding: 3px 0;
+}
+.nemo-window.maximized box.toolbar > separator, .nemo-window.tiled box.toolbar > separator {
+  margin: 7px 0;
 }

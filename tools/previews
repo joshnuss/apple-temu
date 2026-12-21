@@ -1,34 +1,62 @@
 #!/usr/bin/python3
 """Pair real Cinnamon screenshots with the SVG backgrounds omitted by Xvfb."""
 import base64
+import io
+import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 shots = root / "screenshots"
-# Positions and sizes from tools/screenshots including the 35px title and 10px footer.
-windows = [(96, 111, 770, 580), (831, 310, 512, 423)]
-for name, wallpaper in (("light", "Bloom"), ("dark-inactive", "Nocturne")):
-    mode = name.split("-")[0]
-    capture = shots / f"{name}.png"
-    screen = Image.open(capture).convert("RGB")
+
+
+def capture_bytes(mode):
+    # With no fresh capture, reuse the PNG embedded in the existing preview.
+    if len(sys.argv) > 1:
+        return (Path(sys.argv[1]) / f"{mode}.png").read_bytes()
+    svg = ET.parse(shots / f"{mode}.svg")
+    image = svg.find("{http://www.w3.org/2000/svg}image")
+    href = image.attrib["{http://www.w3.org/1999/xlink}href"]
+    return base64.b64decode(href.split(",", 1)[1], validate=True)
+
+
+# Window geometry in tools/screenshots. Read the outer footer edge from the
+# black Xvfb backdrop so GTK padding changes never crop off the corners.
+def window_height(screen, x, y, width, client_height):
+    center = x + width // 2
+    start = y + client_height
+    for row in range(start, start + 90):
+        if max(screen.getpixel((center, row))) < 10:
+            return row - y
+    return client_height + 41
+
+
+windows = [(96, 111, 770, 535), (831, 310, 512, 378)]
+for mode, wallpaper in (("light", "Bloom"), ("dark", "Nocturne")):
+    capture = capture_bytes(mode)
+    screen = Image.open(io.BytesIO(capture)).convert("RGB")
     assert screen.size == (1440, 900)
     sky = (root / "wallpapers" / f"{wallpaper}.svg").read_text()
     sky = sky.replace('width="3840" height="2160"', 'width="1440" height="900"')
-    regions = ['<rect width="1440" height="30"/>']
+    panel_height = next(y for y in range(18, 60) if max(screen.getpixel((720, y))) < 10)
+    regions = [f'<rect width="1440" height="{panel_height}"/>']
     shadows = []
-    for x, y, w, h in windows:
+    for x, y, w, client_height in windows:
+        h = window_height(screen, x, y, w, client_height)
         rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11"/>'
         regions.append(rect)
         shadows.append(rect)
-    # Applet widths depend on panel preferences and icon scale.
-    dock = [x for x in range(1440) if max(screen.getpixel((x, 864))) > 12]
-    if dock:
-        top = next(y for y in range(825, 865) if max(screen.getpixel((720, y))) > 12)
-        regions.append(f'<rect x="{min(dock)}" y="{top}" width="{max(dock)-min(dock)+1}" '
-                       f'height="{893-top}" rx="19"/>')
-    png = base64.b64encode(capture.read_bytes()).decode("ascii")
+    # Plank sizes its surface from the pinned apps and theme padding.
+    strip = screen.crop((0, 780, 1440, 900)).convert("L")
+    bounds = strip.point(lambda value: 255 if value > 12 else 0).getbbox()
+    if not bounds or bounds[2] - bounds[0] < 200:
+        raise SystemExit(f"No dock found in the {mode} capture")
+    left, top, right, bottom = bounds
+    regions.append(f'<rect x="{left}" y="{780+top}" width="{right-left}" '
+                   f'height="{bottom-top}" rx="4"/>')
+    png = base64.b64encode(capture).decode("ascii")
     (shots / f"{mode}.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
   <title>Apple Temu {mode.title()}</title>
   <defs>

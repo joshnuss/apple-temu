@@ -1,7 +1,8 @@
 #!/bin/bash
-# Requires Mint Cinnamon, xvfb, xauth, dbus-daemon, wmctrl, python3-pil and imagemagick.
+# Requires Mint Cinnamon, plank, xvfb, xauth, dbus-daemon, wmctrl, python3-pil and imagemagick.
 set -eu
 cd "$(dirname "$0")/.."
+command -v plank >/dev/null || { echo "Install Plank with sudo apt install plank" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -m 700 "$tmp/run" "$tmp/Home"
@@ -16,29 +17,39 @@ gsettings set org.cinnamon desktop-effects false
 gsettings set org.nemo.icon-view default-zoom-level larger
 gsettings set org.nemo.preferences show-hidden-files false
 gsettings set org.nemo.preferences show-full-path-titles false
-# Pin a representative set in the disposable capture profile only.
+# Use a fresh Plank profile and a predictable launcher order for the previews.
 python3 - <<'PY'
-import json
 from pathlib import Path
 from gi.repository import Gio
 
-settings = Gio.Settings.new("org.cinnamon")
-uuid = "grouped-window-list@cinnamon.org"
-applets = settings.get_strv("enabled-applets")
-entry = next(a.split(":") for a in applets if uuid in a)
-instance = entry[4] if len(entry) > 4 else str(settings.get_int("next-applet-id") +
-    [a.split(":")[3] for a in applets if len(a.split(":")) == 4].index(uuid))
-folder = Path.home() / ".config/cinnamon/spices" / uuid
+folder = Path.home() / ".config/plank/dock1/launchers"
 folder.mkdir(parents=True, exist_ok=True)
 apps = ["nemo", "firefox", "org.x.editor", "xviewer", "org.gnome.Calculator",
         "mintinstall", "org.gnome.Terminal", "cinnamon-settings"]
-pins = [a + ".desktop" for a in apps if Path("/usr/share/applications", a + ".desktop").exists()]
-(folder / f"{instance}.json").write_text(json.dumps({"pinned-apps": {"value": pins}}))
+pins = []
+for app in apps:
+    desktop = Path("/usr/share/applications", app + ".desktop")
+    if desktop.is_file():
+        item = folder / (app + ".dockitem")
+        item.write_text(f"[PlankDockItemPreferences]\nLauncher={desktop.as_uri()}\n")
+        pins.append(item.name)
+dock = Gio.Settings.new_with_path("net.launchpad.plank.dock.settings", "/net/launchpad/plank/docks/dock1/")
+dock.set_strv("dock-items", pins)
+dock.set_string("theme", "Matte")
+dock.set_string("hide-mode", "none")
+dock.set_int("icon-size", 52)
+dock.set_boolean("pinned-only", True)
+Gio.Settings.sync()
 PY
 csd-xsettings &
 cinnamon --replace &
 shell_pid=$!
 sleep 5
+./apple-temu light --plank
+if gsettings get org.cinnamon panels-enabled | grep -q ':bottom'; then
+    echo "Cinnamon bottom panel still active" >&2
+    exit 1
+fi
 python3 tools/backdrop.py &
 sleep 1
 python3 - <<'PY'
@@ -72,11 +83,9 @@ probe() {
     local name=$1 id=$2
     place "$id" 220,145,770,490
     capture "$HOME/check.png"
-    printf '%s  ' "$name" >> "$HOME/metrics.txt"
-    ./tools/measure "$HOME/check.png" 220 145 >> "$HOME/metrics.txt"
-    convert "$HOME/check.png" -crop 240x58+211+136 +repage "$HOME/$name.png"
+    printf '%s  ' "$name"
+    ./tools/measure "$HOME/check.png" 220 145
 }
-: > "$HOME/metrics.txt"
 xed --new-window &
 if id=$(find_window 'xed|org.x.editor'); then
     probe Xed "$id"
@@ -95,22 +104,12 @@ viewer_id=$(find_window 'xviewer')
 probe Xviewer "$viewer_id"
 place "$viewer_id" 831,310,512,378
 place "$nemo_id" 96,111,770,535
-for mode in light dark; do
-    if [[ $mode == dark ]]; then ./apple-temu dark; fi
-    sleep 2
-    wmctrl -i -a "$viewer_id"
-    sleep .7
-    capture "$HOME/$mode-inactive.png"
-    wmctrl -i -a "$nemo_id"
-    sleep .7
-    capture "$HOME/$mode.png"
-done
+sleep 2
+capture "$HOME/light.png"
+./apple-temu dark
+sleep 2
+wmctrl -i -a "$viewer_id"
+sleep .7
+capture "$HOME/dark.png"
 SESSION
-cat "$tmp/Home/metrics.txt"
-for name in light dark light-inactive dark-inactive Nemo Xviewer Xed Terminal; do
-    if [[ -f "$tmp/Home/$name.png" ]]; then
-        cp "$tmp/Home/$name.png" "screenshots/$name.png"
-    fi
-done
-cp "$tmp/Home/metrics.txt" screenshots/measurements.txt
-./tools/previews
+./tools/previews "$tmp/Home"

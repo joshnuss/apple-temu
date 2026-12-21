@@ -1,31 +1,32 @@
 # Apple Temu
 
-A macOS-inspired theme for Linux Mint 22.3 Cinnamon. Includes light and dark styles, original icons and four wallpapers.
+A macOS-inspired theme for Linux Mint 22.3 Cinnamon, built on Mint-Y Blue.
 
-[![Apple Temu Light](screenshots/light.svg)](screenshots/light.png)
+[![Light preview](screenshots/light.svg)](screenshots/light.svg)
+[![Dark preview](screenshots/dark.svg)](screenshots/dark.svg)
 
-[![Apple Temu Dark](screenshots/dark.svg)](screenshots/dark-inactive.png)
-
-*Previews combine Cinnamon captures with the included wallpapers. Click for raw screenshots.*
+*Previews show Plank with its Matte theme and the included wallpapers.*
 
 ## Install
 
-Run `./apple-temu` for the interactive installer, or use one of these commands without sudo.
+Run `./apple-temu` from the project folder or choose a command below. No sudo needed.
 
 | Command | Result |
 | --- | --- |
-| `./apple-temu light` | Apply light mode |
-| `./apple-temu dark --desktop --effects` | Apply dark mode with a top panel, dock and window animations |
+| `./apple-temu light` | Light mode |
+| `./apple-temu dark --desktop --effects` | Dark mode with a top panel, dock and animations |
+| `./apple-temu light --desktop --compact` | Shorter title bars and panels that hide when windows overlap |
+| `./apple-temu light --plank` | Start Plank and hide Cinnamon’s bottom docks |
 | `./apple-temu install` | Install without changing settings |
-| `./apple-temu restore` | Restore your previous settings |
+| `./apple-temu restore` | Restore previous settings |
 | `./apple-temu uninstall` | Restore settings and remove the theme |
 
-Use `--desktop` and `--effects` independently with either mode. Each monitor with a horizontal panel gets a top bar and dock. Both options stay active until you restore settings.
+Options work with either mode. Use `--no-compact` to return to regular spacing. Apps with custom title bars may look different.
 
-For macOS-style Genie minimization, open **System Settings → Extensions → Download**, install [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102), then enable it under **Manage**. `--effects` uses Cinnamon’s built-in animations.
+On X11, install Plank with `sudo apt install plank`. Add `plank` to Startup Applications to run it at login. To switch back, quit Plank and use `--desktop`.
 
-Add `--wallpaper alpine` or `--wallpaper solstice` to either mode for a mountain scene.
+For Genie minimization, install [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) under **System Settings → Extensions → Download** and enable it under **Manage**. `--effects` uses Cinnamon’s built-in animations.
 
-Built on Mint-Y Blue. Uses Inter if installed, then Lato or Noto Sans. Apps with custom window frames may look different.
+Choose a wallpaper with `--wallpaper alpine`, `solstice`, `bloom` or `nocturne`. Fonts use Inter, then Lato or Noto Sans.
 
 [GPL-3.0-or-later](LICENSE) · Independent project, unaffiliated with Apple or Temu.

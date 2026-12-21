@@ -11,3 +11,28 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):backdrop {
   border-radius: 12px;
   box-shadow: 0 5px 18px rgba(0,0,0,.13), 0 0 0 1px $edge;
 }
+
+menubar {
+  padding: 0 4px;
+}
+menubar > item {
+  padding: 4px 9px;
+  margin: 2px 1px;
+  border-radius: 5px;
+}
+popover.menu > contents, menubar > item popover.menu.background > contents {
+  padding: 6px;
+  background-color: $base;
+  border-radius: 10px;
+}
+
+popover.menu modelbutton, menubar > item popover.menu modelbutton {
+  min-height: 18px;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+popover.menu modelbutton:hover {
+  background-color: $accent;
+  color: white;
+}

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Read only the monitor geometry and dock/panel properties, not window titles.
+set -eu
+export LC_ALL=C
+xrandr --listmonitors
+printf 'Cinnamon panels: '
+gsettings get org.cinnamon panels-enabled
+dock=net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
+for key in position monitor hide-mode; do
+    printf 'Plank %s: ' "$key"
+    gsettings get "$dock" "$key"
+done
+printf 'Plank processes: '
+pgrep -xc plank || true
+xprop -root _NET_WORKAREA | cut -c1-90
+for id in $(xprop -root _NET_CLIENT_LIST | grep -oE '0x[0-9a-fA-F]+'); do
+    props=$(xprop -id "$id" _NET_WM_WINDOW_TYPE WM_CLASS _NET_WM_STRUT_PARTIAL 2>/dev/null) || continue
+    if [[ $props == *_NET_WM_WINDOW_TYPE_DOCK* || $props == *'"Plank"'* ]]; then
+        echo "$props"
+        xwininfo -id "$id" | awk '/Absolute upper-left|Width:|Height:|Map State:/'
+    fi
+done

@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from string import Template
 
@@ -18,6 +19,10 @@ SRC = ROOT / "src"
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
 HOME = DATA / "apple-temu"
 BACKUP = HOME / "previous.json"
+HIDDEN_DOCKS = HOME / "hidden-docks.json"
+MENU_SIZES = HOME / "menu-sizes.json"
+MENU_APPLET = "menu@cinnamon.org"
+MENU_SIZE = 24
 THEMES = {"light": "Apple-Temu-Light", "dark": "Apple-Temu-Dark"}
 WALLS = {"light": "Bloom.svg", "dark": "Nocturne.svg"}
 BASE = {"light": Path("/usr/share/themes/Mint-Y-Blue"),
@@ -25,6 +30,7 @@ BASE = {"light": Path("/usr/share/themes/Mint-Y-Blue"),
 PALETTES = json.loads((SRC / "palettes.json").read_text())
 LINKS = [Path("themes", name) for name in THEMES.values()] + [Path("icons/Apple-Temu")]
 LAYOUT = "close,minimize,maximize:"
+TOP_HEIGHT = 26
 
 
 def render(name, **values):
@@ -38,7 +44,9 @@ def gtk(mode, version, dest):
     lights = {"close": "#ff5f57", "minimize": "#ffbd2e", "maximize": "#28c840"}
     selectors = [button + "." + key for key in lights]
     css = f'@import url("{base.as_uri()}");\n'
-    css += render("gtk.css", **PALETTES[mode], buttons=", ".join(selectors),
+    # Mint-Y sets a larger background size on GTK 4 state changes.
+    controls = [s + state for s in selectors for state in ("", ":hover", ":active", ":checked")]
+    css += render("gtk.css", **PALETTES[mode], buttons=",\n".join(controls),
                   images=", ".join(s + " image" for s in selectors))
     css += render(f"gtk{version}.css", **PALETTES[mode])
     for selector, (key, color) in zip(selectors, lights.items()):
@@ -46,8 +54,12 @@ def gtk(mode, version, dest):
                                      (":hover", color, ".24"), (":active", color, ".48")]:
             filename = f"{mode}-{key}{state.replace(':', '-')}.svg"
             (dest / filename).write_text(render("button.svg", fill=fill, opacity=opacity))
+            # Match Mint-Y's more specific rules on unfocused windows too.
+            rule = selector + state
+            if state in (":hover", ":active"):
+                rule += f", {rule}:backdrop"
             # Muffin draws its own symbolic glyph with the button foreground.
-            css += f"""{selector}{state} {{
+            css += f"""{rule} {{
   background-image: url("{filename}");
   color: transparent;
 }}
@@ -63,14 +75,15 @@ def thumbnail(path, mode):
     image.savev(str(path / "thumbnail.png"), "png", [], [])
 
 
-def build_theme(target, mode, desktop):
+def build_theme(target, mode, desktop, compact):
     base, name = BASE[mode], THEMES[mode]
+    extra_css = (SRC / "compact.css").read_text() if compact else ""
     for version in (3, 4):
         folder = f"gtk-{version}.0"
         dest = target / folder
         dest.mkdir(parents=True)
-        (dest / "gtk.css").write_text(gtk(mode, version, dest))
-        (dest / "gtk-dark.css").write_text(gtk("dark", version, dest))
+        (dest / "gtk.css").write_text(gtk(mode, version, dest) + extra_css)
+        (dest / "gtk-dark.css").write_text(gtk("dark", version, dest) + extra_css)
     (target / "gtk-2.0").symlink_to(base / "gtk-2.0")
     shell = target / "cinnamon"
     shell.mkdir()
@@ -97,6 +110,17 @@ ButtonLayout={LAYOUT}
 
 def build_icons(target):
     shutil.copytree(ROOT / "icons", target)
+    # Cinnamon sizes custom menu icons to the full height of the top bar.
+    # Inset Mint's locally installed logos, leaving the applet hit area intact.
+    mint = Path("/usr/share/icons/hicolor/scalable/apps")
+    for source in mint.glob("linuxmint-logo-*-symbolic.svg"):
+        svg = source.read_text()
+        box = ET.fromstring(svg).get("viewBox")
+        if not box:
+            continue
+        x, y, width, height = map(float, box.replace(",", " ").split())
+        inset = f"{x-width/4} {y-height/4} {width*1.5} {height*1.5}"
+        (target / "apps" / source.name).write_text(svg.replace(f'viewBox="{box}"', f'viewBox="{inset}"'))
     places = target / "places"
     places.mkdir()
     for name, symbol in json.loads((SRC / "places.json").read_text()).items():
@@ -129,7 +153,7 @@ def check_paths():
             raise SystemExit(f"Refusing to replace {link}")
 
 
-def install(desktop):
+def install(desktop, compact):
     for base in BASE.values():
         for file in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css", "cinnamon/cinnamon.css"):
             if not (base / file).is_file():
@@ -138,12 +162,15 @@ def install(desktop):
     with tempfile.TemporaryDirectory(dir=DATA) as temp:
         stage = Path(temp) / "new"
         for mode, name in THEMES.items():
-            build_theme(stage / "themes" / name, mode, desktop)
+            build_theme(stage / "themes" / name, mode, desktop, compact)
         build_icons(stage / "icons/Apple-Temu")
         shutil.copytree(ROOT / "wallpapers", stage / "wallpapers")
         (stage / ".apple-temu").touch()
-        if BACKUP.exists():
-            shutil.copyfile(BACKUP, stage / BACKUP.name)
+        if compact:
+            (stage / ".compact").touch()
+        for saved in (BACKUP, HIDDEN_DOCKS, MENU_SIZES):
+            if saved.exists():
+                shutil.copyfile(saved, stage / saved.name)
         if HOME.exists():
             HOME.rename(Path(temp) / "old")
         stage.rename(HOME)
@@ -213,9 +240,9 @@ def panel_layout():
         else:
             applets.append(target + "grouped-window-list@cinnamon.org")
 
-        heights.update({top: 30, dock: 68})
+        heights.update({top: TOP_HEIGHT, dock: 68})
         hide.update({top: "false", dock: "intel"})
-        sizes[top] = {"panelId": int(top), "left": 20, "center": 20, "right": 20}
+        sizes[top] = top_icon_sizes(top)
         sizes[dock] = {"panelId": int(dock), "left": 40, "center": 44, "right": 40}
 
     if not heights:
@@ -235,6 +262,101 @@ def panel_layout():
         "panel-zone-icon-sizes": json.dumps(other_sizes + list(sizes.values())),
         "enabled-applets": applets
     }
+
+
+def start_plank():
+    if not shutil.which("plank"):
+        raise SystemExit("Install Plank first with sudo apt install plank")
+    if os.getenv("XDG_SESSION_TYPE") == "wayland":
+        raise SystemExit("Plank requires an X11 session.")
+    # Plank handles repeat launches. Keep Cinnamon available if startup fails.
+    process = subprocess.Popen(["plank"], start_new_session=True, stdin=subprocess.DEVNULL)
+    try:
+        if process.wait(timeout=1) != 0:
+            raise SystemExit("Plank failed to start. Keeping the current panels.")
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def dock_layout(panels, applets, use_plank):
+    # Cinnamon keeps the applet definitions and pins of disabled panels.
+    hidden = json.loads(HIDDEN_DOCKS.read_text()) if HIDDEN_DOCKS.exists() else []
+    if use_plank:
+        tops = {row.split(":")[1] for row in panels if row.endswith(":top")}
+        for row in panels:
+            panel, monitor, edge = row.split(":")
+            if edge != "bottom" or monitor not in tops:
+                continue
+            items = [a.split(":")[3].lstrip("!") for a in applets if a.startswith(f"panel{panel}:")]
+            if items and all(item in ("grouped-window-list@cinnamon.org", "window-list@cinnamon.org")
+                             for item in items) and row not in hidden:
+                hidden.append(row)
+        return [row for row in panels if row not in hidden], hidden
+
+    # A new panel may have reused an ID or screen edge while Plank was active.
+    ids = {row.partition(":")[0] for row in panels}
+    edges = {row.partition(":")[2] for row in panels}
+    return panels + [row for row in hidden if row.partition(":")[0] not in ids
+                     and row.partition(":")[2] not in edges], []
+
+
+def top_icon_sizes(panel):
+    return {"panelId": int(panel), "left": 16, "center": 16, "right": 16}
+
+
+def panel_icon_sizes(panels, key):
+    # Symbolic tray icons have a separate setting from full-color launchers.
+    settings = Gio.Settings.new("org.cinnamon")
+    sizes = json.loads(settings.get_string(key))
+    top_ids = {int(row.split(":")[0]) for row in panels if row.endswith(":top")}
+    other = [row for row in sizes if int(row["panelId"]) not in top_ids]
+    return json.dumps(other + [top_icon_sizes(panel) for panel in sorted(top_ids)])
+
+
+def fit_mint_menus(restoring=False):
+    # The menu's custom icon size bypasses the panel zone sizes on HiDPI.
+    folder = Path(GLib.get_user_config_dir()) / "cinnamon/spices" / MENU_APPLET
+    saved = json.loads(MENU_SIZES.read_text()) if MENU_SIZES.exists() else {}
+    cinnamon = Gio.Settings.new("org.cinnamon")
+    top = {"panel" + p.split(":")[0] for p in cinnamon.get_strv("panels-enabled") if p.endswith(":top")}
+    instances = {a[4] for row in cinnamon.get_strv("enabled-applets")
+                 if len(a := row.split(":")) >= 5 and a[0] in top and a[3].lstrip("!") == MENU_APPLET}
+    for instance in (saved if restoring else instances):
+        if not instance.isdecimal():
+            continue
+        path = folder / f"{instance}.json"
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            config = json.loads(path.read_text())
+            size = config["menu-icon-size"]["value"]
+            if restoring:
+                if size != MENU_SIZE:
+                    continue  # Preserve later manual changes.
+                target = saved[instance]
+            else:
+                if (size <= MENU_SIZE or not config["menu-custom"]["value"]
+                        or not config["menu-icon"]["value"].startswith("linuxmint-logo-")):
+                    continue
+                saved.setdefault(instance, size)
+                MENU_SIZES.write_text(json.dumps(saved))
+                target = MENU_SIZE
+            config["menu-icon-size"]["value"] = target
+            Gio.File.new_for_path(str(path)).replace_contents(
+                json.dumps(config, indent=4).encode(), None, False, Gio.FileCreateFlags.NONE, None)
+        except (OSError, ValueError, KeyError, TypeError, GLib.Error) as error:
+            print(f"Could not resize Mint menu {instance}: {error}")
+            continue
+        if os.getenv("DBUS_SESSION_BUS_ADDRESS") and not os.getenv("GSETTINGS_BACKEND"):
+            try:
+                bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+                bus.call_sync("org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", "updateSetting",
+                              GLib.Variant("(ssss)", (MENU_APPLET, instance, "menu-icon-size", str(target))),
+                              None, Gio.DBusCallFlags.NO_AUTO_START, 2000, None)
+            except GLib.Error:
+                print("Sign out and back in to reload the Mint menu.")
+    if restoring:
+        MENU_SIZES.unlink(missing_ok=True)
 
 
 def preferences(mode, wallpaper):
@@ -284,8 +406,12 @@ def switch(values, backup, restoring=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", choices=["install", "light", "dark", "restore", "uninstall"])
+    parser.add_argument("--compact", action=argparse.BooleanOptionalAction,
+                        help="use short title bars and intelligently hide the desktop top bar")
     parser.add_argument("--effects", action="store_true", help="enable Cinnamon's scale and fade animations")
-    parser.add_argument("--desktop", action="store_true", help="add a slim top panel and centered dock")
+    dock = parser.add_mutually_exclusive_group()
+    dock.add_argument("--desktop", action="store_true", help="add a slim top panel and centered Cinnamon dock")
+    dock.add_argument("--plank", action="store_true", help="start Plank and hide Cinnamon docks")
     wallpapers = {p.stem.lower(): p.name for p in (ROOT / "wallpapers").glob("*.svg")}
     parser.add_argument("--wallpaper", choices=wallpapers)
     args = parser.parse_args()
@@ -295,18 +421,22 @@ def main():
         args.action = input("Apple Temu [light/dark/install/restore/uninstall] ").strip().lower()
         if args.action not in ["install", "restore", "uninstall", *THEMES]:
             parser.error("unknown action")
-        if args.action in THEMES and not args.desktop:
+        if args.action in THEMES and not (args.desktop or args.plank):
             args.desktop = input("Use a top panel and dock on each screen with a horizontal panel? [y/N] ").lower() in ("y", "yes")
         if args.action in THEMES and not args.effects:
             args.effects = input("Enable window animations? [y/N] ").lower() in ("y", "yes")
     mode = args.action
-    if (args.effects or args.desktop or args.wallpaper) and mode not in THEMES:
+    if (args.effects or args.desktop or args.plank or args.wallpaper or args.compact is not None) and mode not in THEMES:
         parser.error("choose light or dark with these options")
     check_paths()
     backup = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     if mode in ("restore", "uninstall"):
+        if MENU_SIZES.exists():
+            fit_mint_menus(restoring=True)
         if backup:
             switch(backup, backup, restoring=True)
+            (HOME / ".compact").unlink(missing_ok=True)
+            HIDDEN_DOCKS.unlink(missing_ok=True)
         if mode == "uninstall" and HOME.exists():
             for relative in LINKS:
                 (DATA / relative).unlink(missing_ok=True)
@@ -321,8 +451,12 @@ def main():
         if current in ("Orchard-Light", "Orchard-Dark"):
             backup = json.loads((legacy / "previous.json").read_text())
     desktop_active = "panels-enabled" in backup.get("org.cinnamon", {})
-    panels = panel_layout() if args.desktop and not desktop_active else None
-    install(bool(panels) or desktop_active)
+    compact = (HOME / ".compact").exists() if args.compact is None else args.compact
+    change_dock = args.desktop or args.plank
+    panels = panel_layout() if change_dock and not desktop_active else None
+    if args.plank:
+        start_plank()
+    install(bool(panels) or desktop_active, compact)
     if mode == "install":
         return
     values = preferences(mode, wallpapers.get(args.wallpaper, WALLS[mode]))
@@ -341,6 +475,35 @@ def main():
                 break
     if panels:
         values["org.cinnamon"] = panels
+    # Also upgrade active installations without rebuilding their panel layout.
+    if panels or (desktop_active and (change_dock or args.compact is not None
+                                      or "panel-zone-symbolic-icon-sizes" not in backup["org.cinnamon"])):
+        layout = panels["panels-enabled"] if panels else Gio.Settings.new("org.cinnamon").get_strv("panels-enabled")
+        for key in ("panel-zone-symbolic-icon-sizes", "panel-zone-icon-sizes"):
+            values.setdefault("org.cinnamon", {}).setdefault(key, panel_icon_sizes(layout, key))
+    if desktop_active and (change_dock or args.compact is not None):
+        # Resize top bars in place, including before a switch between modes.
+        # Keep dock, side panels and their applets exactly where they are.
+        cinnamon = Gio.Settings.new("org.cinnamon")
+        top = [p.split(":")[0] for p in cinnamon.get_strv("panels-enabled") if p.endswith(":top")]
+        heights = [h for h in cinnamon.get_strv("panels-height") if h.partition(":")[0] not in top]
+        values.setdefault("org.cinnamon", {})["panels-height"] = heights + [f"{p}:{TOP_HEIGHT}" for p in top]
+    if (panels and compact) or (desktop_active and args.compact is not None):
+        cinnamon = Gio.Settings.new("org.cinnamon")
+        layout = panels["panels-enabled"] if panels else cinnamon.get_strv("panels-enabled")
+        top = [p.split(":")[0] for p in layout if p.endswith(":top")]
+        hide = panels["panels-autohide"] if panels else cinnamon.get_strv("panels-autohide")
+        keep = [entry for entry in hide if entry.partition(":")[0] not in top]
+        behavior = "intel" if compact else "false"
+        values.setdefault("org.cinnamon", {})["panels-autohide"] = keep + [f"{p}:{behavior}" for p in top]
+    if args.plank or (args.desktop and HIDDEN_DOCKS.exists()):
+        cinnamon = Gio.Settings.new("org.cinnamon")
+        layout = panels["panels-enabled"] if panels else cinnamon.get_strv("panels-enabled")
+        applets = panels["enabled-applets"] if panels else cinnamon.get_strv("enabled-applets")
+        layout, hidden = dock_layout(layout, applets, args.plank)
+        values.setdefault("org.cinnamon", {})["panels-enabled"] = layout
+        if hidden:
+            HIDDEN_DOCKS.write_text(json.dumps(hidden))
     if args.effects:
         values.setdefault("org.cinnamon", {}).update({
             "desktop-effects-workspace": True, "desktop-effects": True,
@@ -352,6 +515,10 @@ def main():
     # setting the same theme name does not trigger Cinnamon's normal reload.
     same_theme = Gio.Settings.new("org.cinnamon.theme").get_string("name") == THEMES[mode]
     switch(values, backup)
+    if panels or (desktop_active and (change_dock or args.compact is not None)):
+        fit_mint_menus()
+    if args.desktop:
+        HIDDEN_DOCKS.unlink(missing_ok=True)
     if same_theme and os.getenv("DBUS_SESSION_BUS_ADDRESS") and not os.getenv("GSETTINGS_BACKEND"):
         try:
             bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
