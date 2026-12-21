@@ -1,0 +1,22 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1">
+      <stop stop-color="#f9fcff"/>
+      <stop offset="1" stop-color="#c2d9fb"/>
+    </linearGradient>
+    <path id="shape" d="M45 5H83C112 5 123 16 123 45V83C123 112 112 123 83 123H45C16 123 5 112 5 83V45C5 16 16 5 45 5Z"/>
+    <linearGradient id="blue" x2=".16" y2="1">
+      <stop stop-color="#2687ff"/>
+      <stop offset="1" stop-color="#0951c9"/>
+    </linearGradient>
+  </defs>
+  <use xlink:href="#shape" y="2" fill="#101426" opacity=".16"/>
+  <use xlink:href="#shape" fill="url(#tile)" stroke="#101426" stroke-opacity=".14"/>
+  <use xlink:href="#shape" transform="translate(1 1) scale(.984375)" fill="none" stroke="white" stroke-opacity=".32"/>
+  <!-- Logo paths from cura-icon.svg in the UltiMaker Cura 5.11.0 AppImage. -->
+  <g transform="translate(7.68 7.68) scale(.22)" fill="none">
+    <path d="M461.002 364.531L364.531 461.002H51V147.471L147.471 51H461.002V364.531Z" fill="url(#blue)"/>
+    <path d="M452 60V360.917L360.917 452H60V151.083L151.083 60H452Z" stroke="#FAFAFA" stroke-width="20"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M193.027 188.44C212.068 170.759 237.671 161 264.154 161H338V191H264.154C244.939 191 226.714 198.098 213.441 210.423C200.205 222.714 193 239.135 193 256C193 272.865 200.205 289.286 213.441 301.577C226.714 313.902 244.939 321 264.154 321H338V351H264.154C237.671 351 212.068 341.241 193.027 323.561C173.949 305.845 163 281.569 163 256C163 230.431 173.949 206.155 193.027 188.44Z" fill="#FAFAFA"/>
+  </g>
+</svg>

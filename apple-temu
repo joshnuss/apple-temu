@@ -26,6 +26,7 @@ MENU_SIZE = 24
 ULAUNCHER = Path(GLib.get_user_config_dir()) / "ulauncher"
 LAUNCHER_LINK = ULAUNCHER / "user-themes/apple-temu"
 LAUNCHER_BACKUP = HOME / "ulauncher-previous.json"
+QT_FONT_BACKUP = HOME / "qt5ct-font.json"
 THEMES = {"light": "Apple-Temu-Light", "dark": "Apple-Temu-Dark"}
 WALLS = {"light": "Bloom.svg", "dark": "Nocturne.svg"}
 BASE = {"light": Path("/usr/share/themes/Mint-Y-Blue"),
@@ -113,6 +114,11 @@ ButtonLayout={LAYOUT}
 
 def build_icons(target):
     shutil.copytree(ROOT / "icons", target)
+    # Use Mint's black terminal icon for Ghostty's window and launcher IDs.
+    terminal = Path("/usr/share/icons/Mint-Y/apps/256/terminal.png")
+    if terminal.is_file():
+        for name in ("com.mitchellh.ghostty", "ghostty", "Ghostty"):
+            (target / "apps" / f"{name}.png").symlink_to(terminal)
     # Cinnamon sizes custom menu icons to the full height of the top bar.
     # Inset Mint's locally installed logos, leaving the applet hit area intact.
     mint = Path("/usr/share/icons/hicolor/scalable/apps")
@@ -133,6 +139,10 @@ def build_icons(target):
         "user-desktop": ["desktop"], "folder-download": ["folder-downloads"],
         "system-file-manager": ["file-manager", "nemo", "org.gnome.Nautilus"],
         "org.gnome.Terminal": ["utilities-terminal", "gnome-terminal"],
+        "circuitjs": ["circuitjs1"],
+        "cura": ["Cura", "cura-icon", "com.ultimaker.cura"],
+        "freecad": ["FreeCAD", "org.freecad.FreeCAD", "org.freecadweb.FreeCAD"],
+        "orcaslicer": ["OrcaSlicer", "com.orcaslicer.OrcaSlicer"],
         "preferences-desktop": ["cinnamon-settings", "preferences-system"],
         "accessories-text-editor": ["xed", "org.x.editor", "org.gnome.TextEditor"],
         "org.gnome.Calculator": ["gnome-calculator", "accessories-calculator"],
@@ -172,7 +182,7 @@ def install(desktop, compact):
         (stage / ".apple-temu").touch()
         if compact:
             (stage / ".compact").touch()
-        for saved in (BACKUP, HIDDEN_DOCKS, MENU_SIZES, LAUNCHER_BACKUP):
+        for saved in (BACKUP, HIDDEN_DOCKS, MENU_SIZES, LAUNCHER_BACKUP, QT_FONT_BACKUP):
             if saved.exists():
                 shutil.copyfile(saved, stage / saved.name)
         if HOME.exists():
@@ -394,6 +404,44 @@ def fit_mint_menus(restoring=False):
         MENU_SIZES.unlink(missing_ok=True)
 
 
+def set_qt_font(family=None):
+    """Update only the family of an existing qt5ct general font, or restore it."""
+    path = Path(GLib.get_user_config_dir()) / "qt5ct/qt5ct.conf"
+    if not path.is_file() or (family is None and not QT_FONT_BACKUP.exists()):
+        return
+    try:
+        from PyQt5.QtCore import QSettings
+        from PyQt5.QtGui import QFont
+    except ImportError:
+        if family is None:
+            raise SystemExit("Install python3-pyqt5 to restore the qt5ct font.")
+        print("Skipping qt5ct font. Install python3-pyqt5 to enable it.")
+        return
+    settings = QSettings(str(path), QSettings.IniFormat)
+    font = settings.value("Fonts/general")
+    if not isinstance(font, QFont):
+        return
+    saved = json.loads(QT_FONT_BACKUP.read_text()) if QT_FONT_BACKUP.exists() else {}
+    if family is None:
+        if font.family() != saved["applied"]:
+            QT_FONT_BACKUP.unlink()
+            return
+        font.setFamily(saved["original"])
+    else:
+        if font.family() == family:
+            return
+        saved.setdefault("original", font.family())
+        saved["applied"] = family
+        QT_FONT_BACKUP.write_text(json.dumps(saved))
+        font.setFamily(family)
+    settings.setValue("Fonts/general", font)
+    settings.sync()
+    if settings.status() != QSettings.NoError:
+        raise SystemExit(f"Could not update {path}")
+    if family is None:
+        QT_FONT_BACKUP.unlink()
+
+
 def preferences(mode, wallpaper):
     return {
         "org.cinnamon.desktop.interface": {"gtk-theme": THEMES[mode], "icon-theme": "Apple-Temu"},
@@ -472,6 +520,7 @@ def main():
         launcher_settings()
     backup = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     if mode in ("restore", "uninstall"):
+        set_qt_font()
         if LAUNCHER_BACKUP.exists() and (ULAUNCHER / "settings.json").exists():
             set_launcher_theme(restoring=True)
         if MENU_SIZES.exists():
@@ -509,11 +558,15 @@ def main():
     cursor = "Bibata-Modern-Classic" if mode == "light" else "Bibata-Modern-Ice"
     if (Path("/usr/share/icons") / cursor / "cursors").is_dir():
         interface["cursor-theme"] = cursor
+    font_family = None
     if shutil.which("fc-match"):
         for family in ("Inter", "Lato", "Noto Sans"):
             match = subprocess.check_output(["fc-match", "-f", "%{family}", family], text=True)
             if family in match.split(","):
+                font_family = family
                 interface["font-name"] = f"{family} 10"
+                values["org.nemo.desktop"] = {"font": interface["font-name"]}
+                values["org.gnome.desktop.interface"] = {"document-font-name": interface["font-name"]}
                 wm = values["org.cinnamon.desktop.wm.preferences"]
                 wm["titlebar-font"] = f"{family} Semi-Bold 10"
                 wm["titlebar-uses-system-font"] = False
@@ -560,6 +613,8 @@ def main():
     # setting the same theme name does not trigger Cinnamon's normal reload.
     same_theme = Gio.Settings.new("org.cinnamon.theme").get_string("name") == THEMES[mode]
     switch(values, backup)
+    if font_family:
+        set_qt_font(font_family)
     if args.ulauncher:
         set_launcher_theme()
     if panels or (desktop_active and (change_dock or args.compact is not None)):

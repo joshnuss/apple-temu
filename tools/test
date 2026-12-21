@@ -15,14 +15,35 @@ gsettings set org.cinnamon.desktop.interface gtk-theme "Mint-Y-Dark"
 gsettings set org.cinnamon.desktop.background.slideshow slideshow-enabled true
 gsettings set org.cinnamon.desktop.background picture-uri "file:///tmp/Old%20Wallpaper.jpg"
 gsettings set org.cinnamon.desktop.wm.preferences button-layout ":close"
+gsettings set org.nemo.desktop font "Ubuntu 11"
+gsettings set org.gnome.desktop.interface document-font-name "Sans 12"
+gsettings set org.gnome.desktop.interface monospace-font-name "Monospace 13"
+qt="$XDG_CONFIG_HOME/qt5ct/qt5ct.conf"
+if /usr/bin/python3 -c 'from PyQt5.QtGui import QFont' 2>/dev/null; then
+    /usr/bin/python3 - "$qt" <<'PY'
+import sys
+from PyQt5.QtCore import QSettings
+from PyQt5.QtGui import QFont
+settings = QSettings(sys.argv[1], QSettings.IniFormat)
+settings.setValue("Fonts/general", QFont("Ubuntu", 11))
+settings.setValue("Fonts/fixed", QFont("Monospace", 13))
+settings.sync()
+PY
+    cp "$qt" "$HOME/original-qt"
+fi
 cp "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile" "$HOME/initial"
 ./apple-temu install
+if test -f "$qt"; then cmp "$HOME/original-qt" "$qt"; fi
 cmp "$HOME/initial" "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile"
 ./apple-temu dark
 test "$(gsettings get org.cinnamon.theme name)" = "'Apple-Temu-Dark'"
 test "$(gsettings get org.cinnamon.desktop.background.slideshow slideshow-enabled)" = false
 ./apple-temu light
 test "$(gsettings get org.cinnamon.theme name)" = "'Apple-Temu-Light'"
+font=$(gsettings get org.cinnamon.desktop.interface font-name)
+test "$(gsettings get org.nemo.desktop font)" = "$font"
+test "$(gsettings get org.gnome.desktop.interface document-font-name)" = "$font"
+test "$(gsettings get org.gnome.desktop.interface monospace-font-name)" = "'Monospace 13'"
 test -z "$(find "$XDG_DATA_HOME" -xtype l -print -quit)"
 /usr/bin/python3 - <<'PY'
 import os
@@ -30,6 +51,15 @@ import gi
 from pathlib import Path
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
+qt = Path(os.environ["XDG_CONFIG_HOME"], "qt5ct/qt5ct.conf")
+if qt.exists():
+    from gi.repository import Gio
+    from PyQt5.QtCore import QSettings
+    from PyQt5.QtGui import QFont
+    settings = QSettings(str(qt), QSettings.IniFormat)
+    family = Gio.Settings.new("org.cinnamon.desktop.interface").get_string("font-name").rsplit(" ", 1)[0]
+    assert settings.value("Fonts/general") == QFont(family, 11)
+    assert settings.value("Fonts/fixed") == QFont("Monospace", 13)
 root = Path(os.environ["XDG_DATA_HOME"], "apple-temu")
 for sheet in root.glob("themes/*/gtk-*/gtk*.css"):
     css = sheet.read_text()
@@ -52,6 +82,9 @@ for icon in root.rglob('*.svg'):
         assert pix.get_pixels()[64 * pix.get_rowstride() + 64 * 4 + 3] == 255
 PY
 ./apple-temu restore
+test "$(gsettings get org.nemo.desktop font)" = "'Ubuntu 11'"
+test "$(gsettings get org.gnome.desktop.interface document-font-name)" = "'Sans 12'"
+if test -f "$qt"; then cmp "$HOME/original-qt" "$qt"; fi
 test "$(gsettings get org.cinnamon.desktop.interface gtk-theme)" = "'Mint-Y-Dark'"
 test "$(gsettings get org.cinnamon.desktop.background.slideshow slideshow-enabled)" = true
 test "$(gsettings get org.cinnamon.desktop.wm.preferences button-layout)" = "':close'"

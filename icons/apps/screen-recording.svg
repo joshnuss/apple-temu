@@ -1,0 +1,22 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1">
+      <stop stop-color="#ff7552"/>
+      <stop offset="1" stop-color="#da073d"/>
+    </linearGradient>
+    <path id="shape" d="M45 5H83C112 5 123 16 123 45V83C123 112 112 123 83 123H45C16 123 5 112 5 83V45C5 16 16 5 45 5Z"/>
+    <path id="reel" fill-rule="evenodd" d="M-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0
+      M-4-8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M-4 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0
+      M-12 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/>
+  </defs>
+  <use xlink:href="#shape" y="2" fill="#101426" opacity=".16"/>
+  <use xlink:href="#shape" fill="url(#tile)" stroke="#101426" stroke-opacity=".14"/>
+  <use xlink:href="#shape" transform="translate(1 1) scale(.984375)" fill="none" stroke="white" stroke-opacity=".32"/>
+  <g fill="white">
+    <use xlink:href="#reel" transform="translate(36 38) rotate(20)"/>
+    <use xlink:href="#reel" transform="translate(72 38) rotate(-20)"/>
+    <rect x="20" y="58" width="66" height="45" rx="10"/>
+    <path d="M91 71L105 61Q111 57 111 64V97Q111 104 105 100L91 90Z"/>
+  </g>
+  <circle cx="35" cy="73" r="6" fill="#ee2242"/>
+</svg>

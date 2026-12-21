@@ -1,0 +1,18 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1">
+      <stop stop-color="#17ccaf"/>
+      <stop offset="1" stop-color="#005560"/>
+    </linearGradient>
+    <path id="shape" d="M45 5H83C112 5 123 16 123 45V83C123 112 112 123 83 123H45C16 123 5 112 5 83V45C5 16 16 5 45 5Z"/>
+  </defs>
+  <use xlink:href="#shape" y="2" fill="#101426" opacity=".16"/>
+  <use xlink:href="#shape" fill="url(#tile)" stroke="#101426" stroke-opacity=".14"/>
+  <use xlink:href="#shape" transform="translate(1 1) scale(.984375)" fill="none" stroke="white" stroke-opacity=".32"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#81ffe2" stroke-width="5" d="M14 48H33L48 33V16M14 80H33L48 95V112M80 16V33L95 48H114M80 112V95L95 80H114M64 30V15M64 113V98M15 64H30M98 64H113"/>
+    <rect x="28" y="30" width="72" height="72" rx="16" fill="#002635" opacity=".35"/>
+    <rect x="28" y="28" width="72" height="72" rx="16" fill="#063d49" stroke="white" stroke-width="5"/>
+    <path stroke="#ffdf68" stroke-width="6" d="M40 65H50L59 44L70 84L78 65H88"/>
+  </g>
+</svg>

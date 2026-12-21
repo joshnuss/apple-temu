@@ -1,0 +1,24 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1">
+      <stop stop-color="#ad86ff"/>
+      <stop offset="1" stop-color="#5725dd"/>
+    </linearGradient>
+    <path id="shape" d="M45 5H83C112 5 123 16 123 45V83C123 112 112 123 83 123H45C16 123 5 112 5 83V45C5 16 16 5 45 5Z"/>
+  </defs>
+  <use xlink:href="#shape" y="2" fill="#101426" opacity=".16"/>
+  <use xlink:href="#shape" fill="url(#tile)" stroke="#101426" stroke-opacity=".14"/>
+  <use xlink:href="#shape" transform="translate(1 1) scale(.984375)" fill="none" stroke="white" stroke-opacity=".32"/>
+  <g stroke="#fff" stroke-width="8" stroke-linecap="round">
+    <path d="M47 35H81M26 64H102M47 93H81"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="47" cy="35" r="11"/>
+    <circle cx="81" cy="35" r="11"/>
+    <circle cx="26" cy="64" r="11"/>
+    <circle cx="64" cy="64" r="13"/>
+    <circle cx="102" cy="64" r="11"/>
+    <circle cx="47" cy="93" r="11"/>
+    <circle cx="81" cy="93" r="11"/>
+  </g>
+</svg>

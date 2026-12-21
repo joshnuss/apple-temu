@@ -1,0 +1,24 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c2d2e8"/>
+    </linearGradient>
+    <path id="shape" d="M45 5H83C112 5 123 16 123 45V83C123 112 112 123 83 123H45C16 123 5 112 5 83V45C5 16 16 5 45 5Z"/>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff5144"/>
+      <stop offset="1" stop-color="#c41427"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".2" y2="1">
+      <stop stop-color="#379cff"/>
+      <stop offset="1" stop-color="#123d9c"/>
+    </linearGradient>
+  </defs>
+  <use xlink:href="#shape" y="2" fill="#101426" opacity=".16"/>
+  <use xlink:href="#shape" fill="url(#tile)" stroke="#101426" stroke-opacity=".14"/>
+  <use xlink:href="#shape" transform="translate(1 1) scale(.984375)" fill="none" stroke="white" stroke-opacity=".32"/>
+  <path d="M73 54V43H42V58H64V75H42V102H24V26H90V54Z" fill="url(#red)"/>
+  <g transform="translate(78 78)">
+    <path fill="url(#steel)" fill-rule="evenodd" d="M-6-33H6L8-25L12-23L20-28L28-20L23-12L25-8L33-6V6L25 8L23 12L28 20L20 28L12 23L8 25L6 33H-6L-8 25L-12 23L-20 28L-28 20L-23 12L-25 8L-33 6V-6L-25-8L-23-12L-28-20L-20-28L-12-23L-8-25ZM-12 0a12 12 0 1 0 24 0a12 12 0 1 0-24 0" stroke="#eef8ff" stroke-width="2"/>
+  </g>
+</svg>

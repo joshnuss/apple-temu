@@ -12,7 +12,7 @@ Type=Scalable
 Context=Places
 
 [apps]
-Size=64
+Size=256
 MinSize=16
 MaxSize=512
 Type=Scalable
