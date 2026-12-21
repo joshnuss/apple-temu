@@ -156,29 +156,83 @@ def install(desktop):
 
 
 def panel_layout():
-    # Move the existing window list without discarding applet IDs or preferences.
     cinnamon = Gio.Settings.new("org.cinnamon")
     panels = cinnamon.get_strv("panels-enabled")
-    if len(panels) != 1:
-        raise SystemExit("The optional dock starts from one panel. Use light or dark without --desktop.")
-    panel, monitor, _ = panels[0].split(":")
-    dock = "2" if panel == "1" else "1"
     applets = cinnamon.get_strv("enabled-applets")
-    for i, entry in enumerate(applets):
-        parts = entry.split(":")
-        if parts[3] in ("grouped-window-list@cinnamon.org", "window-list@cinnamon.org"):
-            applets[i] = ":".join([f"panel{dock}", "center", "0", *parts[3:]])
-            break
-    else:
-        applets.append(f"panel{dock}:center:0:grouped-window-list@cinnamon.org")
+    screens = {}
+    used = set()
+    for entry in panels:
+        panel, monitor, edge = entry.split(":")
+        screens.setdefault(monitor, {})[edge] = panel
+        used.add(panel)
+
+    # Keep the original panel IDs and monitor order. Allocate new IDs globally
+    # so a dock can't take another screen's panel or its applet settings.
+    def new_panel(monitor, edge):
+        panel = str(next(i for i in range(1, len(used) + 2) if str(i) not in used))
+        used.add(panel)
+        panels.append(f"{panel}:{monitor}:{edge}")
+        return panel
+
+    heights = {}
+    hide = {}
+    sizes = {}
+    for monitor, edges in screens.items():
+        top, dock = edges.get("top"), edges.get("bottom")
+        if not top and dock:
+            top, dock = dock, None
+            panels[panels.index(f"{top}:{monitor}:bottom")] = f"{top}:{monitor}:top"
+        if not top:
+            # Leave vertical panels and their applets alone.
+            continue
+        if not dock:
+            dock = new_panel(monitor, "bottom")
+
+        # Prefer the grouped list when both kinds are present. Keep the
+        # instance suffix, which identifies the user's pinned launchers.
+        candidates = []
+        center_orders = []
+        for i, entry in enumerate(applets):
+            parts = entry.split(":")
+            if len(parts) < 4:
+                continue
+            location, zone, order, uuid = parts[:4]
+            uuid = uuid.lstrip("!")
+            if location not in (f"panel{top}", f"panel{dock}"):
+                continue
+            on_dock = location == f"panel{dock}"
+            if on_dock and zone == "center":
+                center_orders.append(int(order))
+            if uuid in ("grouped-window-list@cinnamon.org", "window-list@cinnamon.org"):
+                candidates.append((uuid != "grouped-window-list@cinnamon.org", not on_dock, i))
+        target = f"panel{dock}:center:{max(center_orders, default=-1)+1}:"
+        if candidates:
+            _, _, i = min(candidates)
+            if not applets[i].startswith(f"panel{dock}:center:"):
+                applets[i] = target + applets[i].split(":", 3)[3]
+        else:
+            applets.append(target + "grouped-window-list@cinnamon.org")
+
+        heights.update({top: 30, dock: 68})
+        hide.update({top: "false", dock: "intel"})
+        sizes[top] = {"panelId": int(top), "left": 20, "center": 20, "right": 20}
+        sizes[dock] = {"panelId": int(dock), "left": 40, "center": 44, "right": 40}
+
+    if not heights:
+        print("No horizontal panels found. Keeping the current layout.")
+        return None
+
+    def merge(key, updates):
+        other = [v for v in cinnamon.get_strv(key) if v.partition(":")[0] not in updates]
+        return other + [f"{key}:{value}" for key, value in updates.items()]
+
+    previous_sizes = json.loads(cinnamon.get_string("panel-zone-icon-sizes"))
+    other_sizes = [s for s in previous_sizes if str(s["panelId"]) not in sizes]
     return {
-        "panels-enabled": [f"{panel}:{monitor}:top", f"{dock}:{monitor}:bottom"],
-        "panels-height": [f"{panel}:30", f"{dock}:68"],
-        "panels-autohide": [f"{panel}:false", f"{dock}:intel"],
-        "panel-zone-icon-sizes": json.dumps([
-            {"panelId": int(panel), "left": 20, "center": 20, "right": 20},
-            {"panelId": int(dock), "left": 40, "center": 44, "right": 40}
-        ]),
+        "panels-enabled": panels,
+        "panels-height": merge("panels-height", heights),
+        "panels-autohide": merge("panels-autohide", hide),
+        "panel-zone-icon-sizes": json.dumps(other_sizes + list(sizes.values())),
         "enabled-applets": applets
     }
 
@@ -242,7 +296,7 @@ def main():
         if args.action not in ["install", "restore", "uninstall", *THEMES]:
             parser.error("unknown action")
         if args.action in THEMES and not args.desktop:
-            args.desktop = input("Move panel to the top and add a dock? [y/N] ").lower() in ("y", "yes")
+            args.desktop = input("Use a top panel and dock on each screen with a horizontal panel? [y/N] ").lower() in ("y", "yes")
         if args.action in THEMES and not args.effects:
             args.effects = input("Enable window animations? [y/N] ").lower() in ("y", "yes")
     mode = args.action
@@ -268,7 +322,7 @@ def main():
             backup = json.loads((legacy / "previous.json").read_text())
     desktop_active = "panels-enabled" in backup.get("org.cinnamon", {})
     panels = panel_layout() if args.desktop and not desktop_active else None
-    install(args.desktop or desktop_active)
+    install(bool(panels) or desktop_active)
     if mode == "install":
         return
     values = preferences(mode, wallpapers.get(args.wallpaper, WALLS[mode]))
@@ -294,7 +348,17 @@ def main():
             "desktop-effects-minimize": "traditional", "desktop-effects-change-size": True,
             "window-effect-speed": 1
         })
+    # Changing layout in the current color mode replaces CSS on disk, but
+    # setting the same theme name does not trigger Cinnamon's normal reload.
+    same_theme = Gio.Settings.new("org.cinnamon.theme").get_string("name") == THEMES[mode]
     switch(values, backup)
+    if same_theme and os.getenv("DBUS_SESSION_BUS_ADDRESS") and not os.getenv("GSETTINGS_BACKEND"):
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            bus.call_sync("org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", "ReloadTheme",
+                          None, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None)
+        except GLib.Error:
+            print("Sign out and back in to reload the panel style.")
     print(f"Applied {THEMES[mode]}")
 
 

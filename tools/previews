@@ -1,26 +1,44 @@
-#!/bin/bash
-set -eu
-cd "$(dirname "$0")/.." || exit 1
-for mode in light dark; do
-    wallpaper=Bloom
-    if [[ "$mode" == dark ]]; then wallpaper=Nocturne; fi
-    {
-        cat <<'EOF'
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
+#!/usr/bin/python3
+"""Pair real Cinnamon screenshots with the SVG backgrounds omitted by Xvfb."""
+import base64
+from pathlib import Path
+
+from PIL import Image
+
+root = Path(__file__).resolve().parents[1]
+shots = root / "screenshots"
+# Positions and sizes from tools/screenshots including the 35px title and 10px footer.
+windows = [(96, 111, 770, 580), (831, 310, 512, 423)]
+for name, wallpaper in (("light", "Bloom"), ("dark-inactive", "Nocturne")):
+    mode = name.split("-")[0]
+    capture = shots / f"{name}.png"
+    screen = Image.open(capture).convert("RGB")
+    assert screen.size == (1440, 900)
+    sky = (root / "wallpapers" / f"{wallpaper}.svg").read_text()
+    sky = sky.replace('width="3840" height="2160"', 'width="1440" height="900"')
+    regions = ['<rect width="1440" height="30"/>']
+    shadows = []
+    for x, y, w, h in windows:
+        rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11"/>'
+        regions.append(rect)
+        shadows.append(rect)
+    # Applet widths depend on panel preferences and icon scale.
+    dock = [x for x in range(1440) if max(screen.getpixel((x, 864))) > 12]
+    if dock:
+        top = next(y for y in range(825, 865) if max(screen.getpixel((720, y))) > 12)
+        regions.append(f'<rect x="{min(dock)}" y="{top}" width="{max(dock)-min(dock)+1}" '
+                       f'height="{893-top}" rx="19"/>')
+    png = base64.b64encode(capture.read_bytes()).decode("ascii")
+    (shots / f"{mode}.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
+  <title>Apple Temu {mode.title()}</title>
   <defs>
-    <clipPath id="capture">
-      <path d="M335 157Q335 145 347 145H1093Q1105 145 1105 157V716H335Z"/>
-      <rect y="860" width="1440" height="40"/>
-    </clipPath>
+    <clipPath id="capture">{''.join(regions)}</clipPath>
     <filter id="shadow" x="-20%" y="-25%" width="140%" height="160%">
-      <feGaussianBlur stdDeviation="22"/>
+      <feGaussianBlur stdDeviation="17"/>
     </filter>
   </defs>
-EOF
-        sed '1s/width="3840" height="2160"/width="1440" height="900"/' "wallpapers/$wallpaper.svg"
-        echo '<rect x="335" y="165" width="770" height="565" rx="12" fill="#15092b" opacity=".34" filter="url(#shadow)"/>'
-        printf '<image width="1440" height="900" clip-path="url(#capture)" xlink:href="data:image/png;base64,'
-        base64 -w0 "screenshots/$mode.png"
-        echo '"/></svg>'
-    } > "screenshots/$mode.svg"
-done
+  {sky}
+  <g fill="#15092b" transform="translate(0 13)" opacity=".32" filter="url(#shadow)">{''.join(shadows)}</g>
+  <image width="1440" height="900" clip-path="url(#capture)" xlink:href="data:image/png;base64,{png}"/>
+</svg>
+''')

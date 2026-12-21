@@ -16,6 +16,25 @@ gsettings set org.cinnamon desktop-effects false
 gsettings set org.nemo.icon-view default-zoom-level larger
 gsettings set org.nemo.preferences show-hidden-files false
 gsettings set org.nemo.preferences show-full-path-titles false
+# Pin a representative set in the disposable capture profile only.
+python3 - <<'PY'
+import json
+from pathlib import Path
+from gi.repository import Gio
+
+settings = Gio.Settings.new("org.cinnamon")
+uuid = "grouped-window-list@cinnamon.org"
+applets = settings.get_strv("enabled-applets")
+entry = next(a.split(":") for a in applets if uuid in a)
+instance = entry[4] if len(entry) > 4 else str(settings.get_int("next-applet-id") +
+    [a.split(":")[3] for a in applets if len(a.split(":")) == 4].index(uuid))
+folder = Path.home() / ".config/cinnamon/spices" / uuid
+folder.mkdir(parents=True, exist_ok=True)
+apps = ["nemo", "firefox", "org.x.editor", "xviewer", "org.gnome.Calculator",
+        "mintinstall", "org.gnome.Terminal", "cinnamon-settings"]
+pins = [a + ".desktop" for a in apps if Path("/usr/share/applications", a + ".desktop").exists()]
+(folder / f"{instance}.json").write_text(json.dumps({"pinned-apps": {"value": pins}}))
+PY
 csd-xsettings &
 cinnamon --replace &
 shell_pid=$!
@@ -94,3 +113,4 @@ for name in light dark light-inactive dark-inactive Nemo Xviewer Xed Terminal; d
     fi
 done
 cp "$tmp/Home/metrics.txt" screenshots/measurements.txt
+./tools/previews

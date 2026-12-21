@@ -62,6 +62,32 @@ test "$(gsettings get org.cinnamon.desktop.interface cursor-theme)" = "$cursor"
 test "$(gsettings get org.cinnamon.desktop.background picture-uri)" = "'file:///tmp/Old%20Wallpaper.jpg'"
 test ! -e "$XDG_DATA_HOME/apple-temu"
 test -z "$(find "$XDG_DATA_HOME" -type l -print -quit)"
+# A bottom panel per monitor, with both types of window list.
+gsettings set org.cinnamon panels-enabled "['1:0:bottom', '2:1:bottom']"
+gsettings set org.cinnamon panels-height "['1:38', '2:37']"
+gsettings set org.cinnamon panels-autohide "['1:true', '2:true']"
+gsettings set org.cinnamon enabled-applets "['panel1:left:0:menu@cinnamon.org:0', 'panel1:left:1:grouped-window-list@cinnamon.org:2', 'panel2:right:2:window-list@cinnamon.org:20', 'panel2:left:1:grouped-window-list@cinnamon.org:30', 'panel2:right:4:calendar@cinnamon.org:23']"
+before=$(gsettings list-recursively org.cinnamon | sort)
+./apple-temu light
+./apple-temu light --desktop
+test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:1:top', '3:0:bottom', '4:1:bottom']"
+test "$(gsettings get org.cinnamon enabled-applets)" = "['panel1:left:0:menu@cinnamon.org:0', 'panel3:center:0:grouped-window-list@cinnamon.org:2', 'panel2:right:2:window-list@cinnamon.org:20', 'panel4:center:0:grouped-window-list@cinnamon.org:30', 'panel2:right:4:calendar@cinnamon.org:23']"
+./apple-temu dark --desktop
+./apple-temu uninstall
+test "$(gsettings list-recursively org.cinnamon | sort)" = "$before"
+
+# Reuse existing panels and keep the vertical panel's settings.
+gsettings set org.cinnamon panels-enabled "['4:0:top', '6:0:bottom', '7:0:left']"
+gsettings set org.cinnamon panels-height "['4:32', '6:36', '7:39']"
+gsettings set org.cinnamon enabled-applets "['panel4:left:0:menu@cinnamon.org:5', 'panel6:center:2:grouped-window-list@cinnamon.org:7']"
+before=$(gsettings list-recursively org.cinnamon | sort)
+./apple-temu light --desktop
+test "$(gsettings get org.cinnamon panels-enabled)" = "['4:0:top', '6:0:bottom', '7:0:left']"
+gsettings get org.cinnamon panels-height | grep -q '7:39'
+gsettings get org.cinnamon enabled-applets | grep -q 'panel6:center:2:grouped-window-list@cinnamon.org:7'
+./apple-temu uninstall
+test "$(gsettings list-recursively org.cinnamon | sort)" = "$before"
+
 mkdir "$XDG_DATA_HOME/themes/Apple-Temu-Light"
 if ./apple-temu install 2> "$HOME/error"; then exit 1; fi
 grep -q "Refusing to replace" "$HOME/error"
