@@ -1,0 +1,68 @@
+#!/bin/bash
+# Smoke-test both variants in a private settings store.
+cd "$(dirname "$0")/.." || exit 1
+set -eu
+HOME=$(mktemp -d)
+export HOME
+trap 'rm -rf "$HOME"' EXIT
+export XDG_DATA_HOME="$HOME/with spaces" XDG_CONFIG_HOME="$HOME/.config" GSETTINGS_BACKEND=keyfile
+gsettings set org.cinnamon.desktop.interface gtk-theme "Mint-Y-Dark"
+gsettings set org.cinnamon.desktop.background.slideshow slideshow-enabled true
+gsettings set org.cinnamon.desktop.background picture-uri "file:///tmp/Old%20Wallpaper.jpg"
+gsettings set org.cinnamon.desktop.wm.preferences button-layout ":close"
+cp "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile" "$HOME/initial"
+./apple-temu install
+cmp "$HOME/initial" "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile"
+./apple-temu dark
+test "$(gsettings get org.cinnamon.theme name)" = "'Apple-Temu-Dark'"
+test "$(gsettings get org.cinnamon.desktop.background.slideshow slideshow-enabled)" = false
+./apple-temu light
+test "$(gsettings get org.cinnamon.theme name)" = "'Apple-Temu-Light'"
+test -z "$(find "$XDG_DATA_HOME" -xtype l -print -quit)"
+/usr/bin/python3 - <<'PY'
+import os
+import gi
+from pathlib import Path
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+for icon in Path(os.environ["XDG_DATA_HOME"],"apple-temu").rglob('*.svg'):
+    pix = GdkPixbuf.Pixbuf.new_from_file_at_size(str(icon), 128, 128)
+    assert pix.get_width() == 128
+    if icon.name.endswith(("-close.svg", "-maximize.svg", "-minimize.svg")):
+        assert pix.get_has_alpha() and pix.get_pixels()[3] == 0
+        assert pix.get_pixels()[64 * pix.get_rowstride() + 64 * 4 + 3] == 255
+PY
+./apple-temu restore
+test "$(gsettings get org.cinnamon.desktop.interface gtk-theme)" = "'Mint-Y-Dark'"
+test "$(gsettings get org.cinnamon.desktop.background.slideshow slideshow-enabled)" = true
+test "$(gsettings get org.cinnamon.desktop.wm.preferences button-layout)" = "':close'"
+gsettings set org.cinnamon enabled-applets "['panel1:left:0:menu@cinnamon.org:9', 'panel1:left:1:grouped-window-list@cinnamon.org:21']"
+applets=$(gsettings get org.cinnamon enabled-applets)
+panels=$(gsettings get org.cinnamon panels-enabled)
+font=$(gsettings get org.cinnamon.desktop.interface font-name)
+cursor=$(gsettings get org.cinnamon.desktop.interface cursor-theme)
+gsettings set org.cinnamon desktop-effects false
+gsettings set org.cinnamon desktop-effects-minimize fade
+./apple-temu light --effects
+test "$(gsettings get org.cinnamon desktop-effects)" = true
+test "$(gsettings get org.cinnamon desktop-effects-minimize)" = "'traditional'"
+test "$(gsettings get org.cinnamon panels-enabled)" = "$panels"
+./apple-temu dark --desktop --wallpaper alpine
+test "$(gsettings get org.cinnamon panels-enabled)" = "['1:0:top', '2:0:bottom']"
+gsettings get org.cinnamon enabled-applets | grep -q 'panel2:center:0:grouped-window-list@cinnamon.org:21'
+gsettings get org.cinnamon.desktop.background picture-uri | grep -q Alpine.svg
+./apple-temu light --desktop
+./apple-temu uninstall
+test "$(gsettings get org.cinnamon enabled-applets)" = "$applets"
+test "$(gsettings get org.cinnamon desktop-effects)" = false
+test "$(gsettings get org.cinnamon desktop-effects-minimize)" = "'fade'"
+test "$(gsettings get org.cinnamon panels-enabled)" = "$panels"
+test "$(gsettings get org.cinnamon.desktop.interface font-name)" = "$font"
+test "$(gsettings get org.cinnamon.desktop.interface cursor-theme)" = "$cursor"
+test "$(gsettings get org.cinnamon.desktop.background picture-uri)" = "'file:///tmp/Old%20Wallpaper.jpg'"
+test ! -e "$XDG_DATA_HOME/apple-temu"
+test -z "$(find "$XDG_DATA_HOME" -type l -print -quit)"
+mkdir "$XDG_DATA_HOME/themes/Apple-Temu-Light"
+if ./apple-temu install 2> "$HOME/error"; then exit 1; fi
+grep -q "Refusing to replace" "$HOME/error"
+echo "All checks passed."

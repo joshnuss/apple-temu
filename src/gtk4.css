@@ -1,0 +1,13 @@
+window.csd:not(.maximized):not(.fullscreen):not(.tiled) {
+  border-radius: 12px;
+  box-shadow: 0 9px 28px rgba(0,0,0,.19), 0 0 0 1px $edge;
+}
+windowcontrols {
+  border-spacing: 4px;
+}
+headerbar windowcontrols.start:dir(ltr) { margin-left: 7px; }
+headerbar windowcontrols.end:dir(rtl) { margin-right: 7px; }
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):backdrop {
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.13), 0 0 0 1px $edge;
+}

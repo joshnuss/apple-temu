@@ -1,0 +1,30 @@
+/* Only used with the optional two-panel layout. */
+#panel.panel-top {
+  background-color: $glass;
+  padding: 0 8px;
+  font-weight: normal;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}
+#panel.panel-bottom {
+  background-color: transparent;
+  box-shadow: none;
+}
+.panel-bottom #panelCenter {
+  padding: 0 6px 0 12px;
+  margin: 0 0 7px 0;
+  border-radius: 19px;
+  border: 1px solid $shine;
+  background-color: $glass;
+  box-shadow: 0 3px 8px rgba(0,0,0,.19);
+}
+.panel-bottom #panelCenter .grouped-window-list-item-box {
+  padding: 0 6px 8px;
+  border-radius: 12px;
+}
+#panel.panel-bottom #panelCenter .grouped-window-list-item-box {
+  background-color: transparent;
+  border-color: transparent;
+}
+#panel.panel-bottom #panelCenter .grouped-window-list-item-box:hover {
+  box-shadow: inset 0 0 8px $selected;
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#5ed9ff"/>
+      <stop offset=".32" stop-color="#218ee1"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".1" y2="1">
+      <stop stop-color="#9be8ff"/>
+      <stop offset=".4" stop-color="#68cbff"/>
+      <stop offset="1" stop-color="#3ba7f8"/>
+    </linearGradient>
+    <path id="mark" d="$symbol"/>
+  </defs>
+  <rect x="7" y="34" width="114" height="80" rx="11" fill="#132953" opacity=".18"/>
+  <path d="M6 102V26Q6 16 16 16H44C53 16 53 26 64 26H112Q122 26 122 36V102Z" fill="url(#back)" stroke="#217dc9" stroke-width="1"/>
+  <rect x="12" y="32" width="104" height="54" rx="6" fill="#e1f5ff"/>
+  <rect x="6" y="37" width="116" height="74" rx="10" fill="url(#front)" stroke="#218ddc"/>
+  <path d="M7 48Q7 38 17 38H111Q121 38 121 48" fill="none" stroke="#c8f6ff" stroke-width="1.5"/>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#mark" stroke="#d5f6ff" opacity=".6" y="1.5"/>
+    <use xlink:href="#mark" stroke="#0867bd" opacity=".68"/>
+  </g>
+</svg>

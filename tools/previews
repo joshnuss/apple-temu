@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.." || exit 1
+for mode in light dark; do
+    wallpaper=Bloom
+    if [[ "$mode" == dark ]]; then wallpaper=Nocturne; fi
+    {
+        cat <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <clipPath id="capture">
+      <path d="M335 157Q335 145 347 145H1093Q1105 145 1105 157V716H335Z"/>
+      <rect y="860" width="1440" height="40"/>
+    </clipPath>
+    <filter id="shadow" x="-20%" y="-25%" width="140%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+EOF
+        sed '1s/width="3840" height="2160"/width="1440" height="900"/' "wallpapers/$wallpaper.svg"
+        echo '<rect x="335" y="165" width="770" height="565" rx="12" fill="#15092b" opacity=".34" filter="url(#shadow)"/>'
+        printf '<image width="1440" height="900" clip-path="url(#capture)" xlink:href="data:image/png;base64,'
+        base64 -w0 "screenshots/$mode.png"
+        echo '"/></svg>'
+    } > "screenshots/$mode.svg"
+done

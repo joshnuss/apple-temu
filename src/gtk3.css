@@ -1,0 +1,95 @@
+.background:not(.maximized):not(.tiled):not(.fullscreen) .titlebar,
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) decoration {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+
+window.csd:not(.popup):not(.maximized):not(.tiled) decoration {
+  box-shadow: 0 9px 28px rgba(0,0,0,.19), 0 0 0 1px $edge;
+}
+
+menu {
+  padding: 5px;
+  background-color: $base;
+  border-radius: 9px;
+}
+
+menu menuitem {
+  padding: 4px 9px;
+  border-radius: 5px;
+}
+
+menu menuitem:hover {
+  color: white;
+  background-color: $accent;
+}
+
+.nemo-window toolbar, .nemo-window menubar {
+  background-color: $bar;
+  border-color: $edge;
+}
+
+.nemo-window .places-treeview {
+  -GtkTreeView-vertical-separator: 9;
+}
+
+.nemo-window .sidebar .view.cell:selected:focus {
+  color: $ink;
+}
+
+/* Muffin measures the shared button before applying its function class. */
+.titlebar.default-decoration button.titlebutton, .titlebar button.titlebutton {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  border-width: 0;
+  margin: 0 -1px;
+}
+
+headerbar.titlebar:not(.default-decoration) {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+window.csd:not(.maximized):not(.tiled):not(.fullscreen):not(.popup) decoration,
+window.csd:not(.maximized):not(.tiled):not(.fullscreen):not(.popup) > box:last-child,
+window.csd:not(.maximized):not(.tiled):not(.fullscreen):not(.popup) > box > statusbar:last-child {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+.nemo-window .sidebar .view.cell:selected,
+.nemo-window .sidebar .view.cell:selected:focus {
+  background-color: $selected;
+  border-radius: 8px;
+  color: $ink;
+}
+
+/* Muffin draws the frame around server-decorated clients such as Nemo.
+ * Give it space below the client to round the frame without cutting into it. */
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration,
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration:backdrop {
+  padding: 0 0 10px;
+  border-radius: 12px 12px 10px 10px;
+  background-color: $base;
+  box-shadow: 0 0 0 1px $edge;
+}
+
+window.csd:not(.popup):not(.maximized):not(.fullscreen):not(.tiled) decoration:backdrop {
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.13), 0 0 0 1px $edge;
+}
+
+.nemo-window statusbar, .xed-window statusbar,
+.nemo-window statusbar:backdrop, .xed-window statusbar:backdrop {
+  background-color: $base;
+  border: none;
+  box-shadow: none;
+}
+
+/* Muffin subtracts the footer inset from its button layout height. Offset the
+ * button row by half that inset, keeping the 35px title bar unchanged. */
+window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration headerbar.default-decoration {
+  min-height: 25px;
+  padding: 10px 14px 0;
+}

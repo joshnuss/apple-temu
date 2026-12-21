@@ -1,0 +1,121 @@
+/* Shared GTK 3 and 4 rules, layered over the system's Mint-Y widgets. */
+.background {
+  background-color: $base;
+  color: $ink;
+}
+
+headerbar, .csd headerbar, .titlebar:not(headerbar), .csd .titlebar:not(headerbar) {
+  background-image: linear-gradient(to bottom, $top, $bar);
+  border-color: $edge;
+  box-shadow: inset 0 1px $shine;
+}
+
+headerbar.default-decoration, .titlebar.default-decoration {
+  min-height: 33px;
+  padding: 1px 14px;
+}
+
+headerbar .title, .titlebar .title {
+  font-weight: 600;
+}
+
+button.text-button:not(.flat):not(.circular) {
+  border-radius: 7px;
+  padding: 4px 13px;
+}
+
+button.suggested-action:not(:disabled), button.default:not(:disabled) {
+  background-image: linear-gradient(to bottom, $blue, $accent);
+  color: white;
+  border-color: $accent;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), 0 1px 2px rgba(0,0,0,.1);
+}
+
+button.suggested-action:hover, button.default:hover {
+  background-image: linear-gradient(to bottom, $blue, $blue);
+}
+
+button.suggested-action:active, button.default:active {
+  background-image: linear-gradient(to bottom, $accent, $accent);
+}
+
+entry, spinbutton, searchentry {
+  border-radius: 7px;
+}
+
+entry:focus, spinbutton:focus, searchentry:focus {
+  border-color: $blue;
+  box-shadow: 0 0 0 3px alpha($blue,.28);
+}
+
+switch, headerbar switch, .primary-toolbar toolbar switch, row:selected switch {
+  border: none;
+  border-radius: 20px;
+  min-width: 38px;
+  min-height: 22px;
+  background: $muted;
+}
+
+switch:checked:not(:disabled), .primary-toolbar toolbar switch:checked:not(:disabled) {
+  background: $blue;
+}
+
+switch slider, switch:checked slider {
+  background: white;
+  border: none;
+  border-radius: 50%;
+  margin: 2px;
+  min-width: 18px;
+  min-height: 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+
+switch image { color: transparent; }
+
+popover > contents, tooltip {
+  border-radius: 11px;
+}
+
+.sidebar, .sidebar list, .nemo-window .sidebar, .nemo-window .sidebar .view {
+  background-color: $side;
+  color: $ink;
+}
+
+.sidebar row, .navigation-sidebar row {
+  margin: 2px 8px;
+  border-radius: 7px;
+}
+
+.sidebar row:selected, .navigation-sidebar row:selected,
+.nemo-window .sidebar .view.cell:selected {
+  background-color: $selected;
+  color: $ink;
+  border-radius: 8px;
+}
+
+.sidebar row image, .nemo-window .sidebar .view.cell:selected:focus {
+  color: $blue;
+}
+
+progressbar progress, scale highlight {
+  background-color: $blue;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+/* Keep the hit area larger than the visible disc. */
+$buttons {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 14px;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 16px;
+  min-height: 16px;
+}
+
+$images {
+  opacity: 0;
+}

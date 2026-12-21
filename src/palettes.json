@@ -1,0 +1,16 @@
+{
+  "light": {
+    "base": "#f6f6f8", "ink": "#202126", "top": "#fafafc", "bar": "#efeff2",
+    "edge": "rgba(15,20,35,.16)", "shine": "rgba(255,255,255,.85)",
+    "glass": "rgba(250,250,255,.83)", "sheet": "rgba(248,248,252,.97)",
+    "side": "#e8e9ef", "selected": "rgba(28,45,80,.11)", "muted": "#c5c6cd",
+    "blue": "#1483ff", "accent": "#0069dc"
+  },
+  "dark": {
+    "base": "#252529", "ink": "#f3f3f7", "top": "#39393e", "bar": "#303034",
+    "edge": "rgba(255,255,255,.14)", "shine": "rgba(255,255,255,.09)",
+    "glass": "rgba(27,27,34,.84)", "sheet": "rgba(43,43,50,.97)",
+    "side": "#303037", "selected": "rgba(224,230,255,.15)", "muted": "#606069",
+    "blue": "#288fff", "accent": "#0870db"
+  }
+}

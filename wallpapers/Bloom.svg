@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Bloom</title>
+  <defs>
+    <radialGradient id="sky" cx=".36" cy=".63" r=".78" gradientTransform="translate(0 -.38) scale(1 1.6)">
+      <stop stop-color="#fffbd6"/>
+      <stop offset=".3" stop-color="#ffd8aa"/>
+      <stop offset=".56" stop-color="#ff91a7"/>
+      <stop offset=".85" stop-color="#ad84f3"/>
+      <stop offset="1" stop-color="#6485f9"/>
+    </radialGradient>
+    <linearGradient id="rose" x1=".1" y1=".9" x2=".83" y2=".12">
+      <stop stop-color="#4629c8"/>
+      <stop offset=".45" stop-color="#fa3279"/>
+      <stop offset=".76" stop-color="#ff695f"/>
+      <stop offset="1" stop-color="#ffcb9f"/>
+    </linearGradient>
+    <radialGradient id="peel" cx=".78" cy=".13" r=".68">
+      <stop stop-color="#fff0c4"/>
+      <stop offset=".5" stop-color="#ff97ae"/>
+      <stop offset=".83" stop-color="#fa4c87"/>
+      <stop offset="1" stop-color="#cb307b"/>
+    </radialGradient>
+    <linearGradient id="iris" x1=".28" y1="1" x2=".54" y2=".03">
+      <stop stop-color="#2322b9"/>
+      <stop offset=".43" stop-color="#623cf7"/>
+      <stop offset=".72" stop-color="#bb7aff"/>
+      <stop offset="1" stop-color="#ffe0ea"/>
+    </linearGradient>
+    <radialGradient id="surf" cx=".81" cy=".24" r=".86">
+      <stop stop-color="#ffe3f7"/>
+      <stop offset=".23" stop-color="#aca3ff"/>
+      <stop offset=".59" stop-color="#627afa"/>
+      <stop offset=".86" stop-color="#3528d3"/>
+      <stop offset="1" stop-color="#1c1396"/>
+    </radialGradient>
+    <linearGradient id="tide" x1=".58" y1=".2" x2=".29" y2=".8">
+      <stop stop-color="#88fbff"/>
+      <stop offset=".32" stop-color="#45bfff"/>
+      <stop offset=".7" stop-color="#1664fa"/>
+      <stop offset="1" stop-color="#1926c9"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2=".25">
+      <stop stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".61" stop-color="#ffffff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V900H0Z"/>
+  <g stroke="url(#rim)" stroke-width="1.3">
+    <path fill="url(#rose)" d="M-5 335C355 336 485 696 821 406S1141 13 1374 -5H1605V905H-5Z"/>
+    <path fill="url(#peel)" d="M423 905C1070 669 886 12 1605 107V905Z"/>
+    <path fill="url(#iris)" d="M-5 160C295 211 279 594 655 592S1215 160 1605 234V905H-5Z"/>
+    <path fill="url(#surf)" d="M-5 265C213 343 264 824 808 644S1416 195 1605 234V905H-5Z"/>
+    <path fill="url(#tide)" d="M492 905C862 744 1204 855 1605 356V905Z"/>
+  </g>
+</svg>

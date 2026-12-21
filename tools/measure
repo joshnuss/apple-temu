@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""Measure painted discs in an active window screenshot at 1× scale."""
+from pathlib import Path
+import sys
+from PIL import Image
+
+def measure(filename, left, top):
+    image = Image.open(filename).convert("RGB")
+    # Group columns with at least five solid pixels of the expected hue.
+    pixels = image.load()
+    def hue(r,g,b):
+        if r > 215 and g < 140 and b < 135:
+            return 0
+        if r > 215 and 145 < g < 214 and b < 99:
+            return 1
+        if r < 108 and g > 155 and b < 125:
+            return 2
+        return -1
+    xs = [[], [], []]
+    for x in range(left, left + 120):
+        column = [hue(*pixels[x,y]) for y in range(top, top+46)]
+        for i in range(3):
+            if column.count(i) >= 5:
+                xs[i].append(x)
+    if not all(xs):
+        return "No complete set of controls detected"
+    centers = [(min(v)+max(v)+1)/2 for v in xs]
+    gaps = [centers[i+1]-centers[i] for i in (0,1)]
+    return (f"left inset {min(xs[0])-left}px, centers {gaps[0]:g}/{gaps[1]:g}px, "
+            f"painted widths {'/'.join(str(len(v)) for v in xs)}px")
+
+if __name__ == '__main__':
+    file, x, y = sys.argv[1:]
+    print(measure(Path(file), int(x), int(y)))

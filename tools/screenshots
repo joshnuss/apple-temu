@@ -1,0 +1,96 @@
+#!/bin/bash
+# Requires Mint Cinnamon, xvfb, xauth, dbus-daemon, wmctrl, python3-pil and imagemagick.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -m 700 "$tmp/run" "$tmp/Home"
+env -i HOME="$tmp/Home" XDG_RUNTIME_DIR="$tmp/run" PATH=/usr/bin:/bin USER="$(id -un)" \
+    LANG=C.UTF-8 XDG_CURRENT_DESKTOP=X-Cinnamon XDG_SESSION_TYPE=x11 \
+    LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1440x900x24' \
+    dbus-run-session -- bash -eu <<'SESSION'
+mkdir -p "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Public,Templates,Videos}
+xdg-user-dirs-update
+./apple-temu light --desktop
+gsettings set org.cinnamon desktop-effects false
+gsettings set org.nemo.icon-view default-zoom-level larger
+gsettings set org.nemo.preferences show-hidden-files false
+gsettings set org.nemo.preferences show-full-path-titles false
+csd-xsettings &
+cinnamon --replace &
+shell_pid=$!
+sleep 5
+python3 tools/backdrop.py &
+sleep 1
+python3 - <<'PY'
+from gi.repository import GdkPixbuf
+from pathlib import Path
+pix = GdkPixbuf.Pixbuf.new_from_file_at_size('wallpapers/Alpine.svg', 960, 540)
+pix.savev(str(Path.home()/'Pictures/Alpine.png'), 'png', [], [])
+PY
+# The only windows on this display are created in this private session.
+find_window() {
+    local id
+    for i in {1..30}; do
+        id=$(wmctrl -lx | awk -v app="$1" 'tolower($3) ~ app {print $1; exit}')
+        if [[ -n $id ]]; then echo "$id"; return; fi
+        sleep .2
+    done
+    return 1
+}
+place() {
+    wmctrl -i -r "$1" -b remove,maximized_vert,maximized_horz
+    sleep .2
+    wmctrl -i -r "$1" -e "0,$2"
+    wmctrl -i -a "$1"
+    sleep .8
+}
+capture() {
+    kill -0 "$shell_pid"
+    import -window root "$1"
+}
+probe() {
+    local name=$1 id=$2
+    place "$id" 220,145,770,490
+    capture "$HOME/check.png"
+    printf '%s  ' "$name" >> "$HOME/metrics.txt"
+    ./tools/measure "$HOME/check.png" 220 145 >> "$HOME/metrics.txt"
+    convert "$HOME/check.png" -crop 240x58+211+136 +repage "$HOME/$name.png"
+}
+: > "$HOME/metrics.txt"
+xed --new-window &
+if id=$(find_window 'xed|org.x.editor'); then
+    probe Xed "$id"
+    wmctrl -i -c "$id"
+fi
+gnome-terminal --window &
+if id=$(find_window 'gnome-terminal'); then
+    probe Terminal "$id"
+    wmctrl -i -c "$id"
+fi
+nemo --no-desktop "$HOME" &
+nemo_id=$(find_window 'nemo\.nemo')
+probe Nemo "$nemo_id"
+xviewer "$HOME/Pictures/Alpine.png" &
+viewer_id=$(find_window 'xviewer')
+probe Xviewer "$viewer_id"
+place "$viewer_id" 831,310,512,378
+place "$nemo_id" 96,111,770,535
+for mode in light dark; do
+    if [[ $mode == dark ]]; then ./apple-temu dark; fi
+    sleep 2
+    wmctrl -i -a "$viewer_id"
+    sleep .7
+    capture "$HOME/$mode-inactive.png"
+    wmctrl -i -a "$nemo_id"
+    sleep .7
+    capture "$HOME/$mode.png"
+done
+SESSION
+cat "$tmp/Home/metrics.txt"
+for name in light dark light-inactive dark-inactive Nemo Xviewer Xed Terminal; do
+    if [[ -f "$tmp/Home/$name.png" ]]; then
+        cp "$tmp/Home/$name.png" "screenshots/$name.png"
+    fi
+done
+cp "$tmp/Home/metrics.txt" screenshots/measurements.txt

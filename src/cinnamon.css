@@ -1,0 +1,86 @@
+/* Shell surfaces */
+stage, #panel {
+  color: $ink;
+}
+
+.panel-top, .panel-bottom, .panel-left, .panel-right {
+  color: $ink;
+  background-color: $glass;
+  box-shadow: 0 0 7px rgba(0,0,0,.18);
+}
+
+#panel .applet-box, #panel .grouped-window-list-item-box {
+  border-radius: 8px;
+  color: $ink;
+}
+
+#panel .applet-box:hover, #panel .applet-box:checked,
+#panel .grouped-window-list-item-box:hover,
+#panel .grouped-window-list-item-box:focus {
+  background-color: $selected;
+}
+
+#panel .grouped-window-list-item-box:active,
+#panel .grouped-window-list-item-box:checked {
+  background-color: $selected;
+  border-color: $blue;
+}
+
+.menu, .popup-combo-menu, .grouped-window-list-thumbnail-menu,
+.modal-dialog, #notification, .osd-window {
+  background-color: $sheet;
+  border: 1px solid $edge;
+  border-radius: 15px;
+  color: $ink;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22);
+}
+
+.popup-sub-menu { background-color: $side; }
+.popup-menu-content { padding: 7px; }
+.popup-menu-item { padding: 6px 12px; border-radius: 7px; }
+.popup-menu-item:active, .menu-application-button-selected,
+.menu-category-button-selected, .appmenu-category-button-selected,
+.appmenu-application-button-selected, .calendar-today {
+  color: white;
+  background-color: $accent;
+  border-radius: 7px;
+}
+
+.appmenu-application-button-selected .appmenu-application-button-description {
+  color: rgba(255,255,255,.88);
+}
+
+.menu .appmenu-sidebar {
+  background-color: $side;
+  border-color: $edge;
+  border-radius: 14px 0 0 14px;
+}
+
+.appmenu-category-button:hover, .appmenu-sidebar-button:hover,
+.menu-category-button:hover {
+  background-color: $selected;
+  border-radius: 8px;
+}
+
+#menu-search-entry, .appmenu-search-entry, .run-dialog-entry {
+  background-color: $side;
+  border: 1px solid $edge;
+  border-radius: 10px;
+  padding: 8px;
+  color: $ink;
+}
+
+#menu-search-entry:focus, .appmenu-search-entry:focus, .run-dialog-entry:focus {
+  border-color: $blue;
+  box-shadow: 0 0 0 2px rgba(30,134,255,.28);
+}
+
+.calendar-day-base { border-radius: 20px; }
+.notification-button, .modal-dialog-button, .sound-button { border-radius: 8px; }
+#Tooltip {
+  background-color: $sheet;
+  color: $ink;
+  border: 1px solid $edge;
+  border-radius: 8px;
+  padding: 5px 10px;
+}

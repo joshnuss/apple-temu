@@ -1,0 +1,302 @@
+#!/usr/bin/python3
+"""Install Apple Temu locally and optionally switch Cinnamon's appearance."""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from string import Template
+
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, Gio, GLib
+
+ROOT = Path(__file__).resolve().parent
+SRC = ROOT / "src"
+DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
+HOME = DATA / "apple-temu"
+BACKUP = HOME / "previous.json"
+THEMES = {"light": "Apple-Temu-Light", "dark": "Apple-Temu-Dark"}
+WALLS = {"light": "Bloom.svg", "dark": "Nocturne.svg"}
+BASE = {"light": Path("/usr/share/themes/Mint-Y-Blue"),
+        "dark": Path("/usr/share/themes/Mint-Y-Dark-Blue")}
+PALETTES = json.loads((SRC / "palettes.json").read_text())
+LINKS = [Path("themes", name) for name in THEMES.values()] + [Path("icons/Apple-Temu")]
+LAYOUT = "close,minimize,maximize:"
+
+
+def render(name, **values):
+    return Template((SRC / name).read_text()).substitute(values)
+
+
+def gtk(mode, version, dest):
+    folder = dest.name
+    base = BASE[mode] / folder / "gtk.css"
+    button = ".titlebar button.titlebutton" if version == 3 else "windowcontrols button"
+    lights = {"close": "#ff5f57", "minimize": "#ffbd2e", "maximize": "#28c840"}
+    selectors = [button + "." + key for key in lights]
+    css = f'@import url("{base.as_uri()}");\n'
+    css += render("gtk.css", **PALETTES[mode], buttons=", ".join(selectors),
+                  images=", ".join(s + " image" for s in selectors))
+    css += render(f"gtk{version}.css", **PALETTES[mode])
+    for selector, (key, color) in zip(selectors, lights.items()):
+        for state, fill, opacity in [("", color, ".08"), (":backdrop", PALETTES[mode]["muted"], ".08"),
+                                     (":hover", color, ".24"), (":active", color, ".48")]:
+            filename = f"{mode}-{key}{state.replace(':', '-')}.svg"
+            (dest / filename).write_text(render("button.svg", fill=fill, opacity=opacity))
+            # Muffin draws its own symbolic glyph with the button foreground.
+            css += f"""{selector}{state} {{
+  background-image: url("{filename}");
+  color: transparent;
+}}
+"""
+    return css
+
+
+def thumbnail(path, mode):
+    loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+    loader.write(render("thumbnail.svg", **PALETTES[mode]).encode())
+    loader.close()
+    image = loader.get_pixbuf()
+    image.savev(str(path / "thumbnail.png"), "png", [], [])
+
+
+def build_theme(target, mode, desktop):
+    base, name = BASE[mode], THEMES[mode]
+    for version in (3, 4):
+        folder = f"gtk-{version}.0"
+        dest = target / folder
+        dest.mkdir(parents=True)
+        (dest / "gtk.css").write_text(gtk(mode, version, dest))
+        (dest / "gtk-dark.css").write_text(gtk("dark", version, dest))
+    (target / "gtk-2.0").symlink_to(base / "gtk-2.0")
+    shell = target / "cinnamon"
+    shell.mkdir()
+    for assets in (base / "cinnamon").glob("*-assets"):
+        (shell / assets.name).symlink_to(assets)
+    # St resolves asset URLs relative to the installed stylesheet.
+    css = (base / "cinnamon/cinnamon.css").read_text()
+    css += "\n" + render("cinnamon.css", **PALETTES[mode])
+    if desktop:
+        css += "\n" + render("dock.css", **PALETTES[mode])
+    (shell / "cinnamon.css").write_text(css)
+    (target / "index.theme").write_text(f"""[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name={name}
+
+[X-GNOME-Metatheme]
+GtkTheme={name}
+IconTheme=Apple-Temu
+ButtonLayout={LAYOUT}
+""")
+    for folder in (shell, target / "gtk-3.0"):
+        thumbnail(folder, mode)
+
+
+def build_icons(target):
+    shutil.copytree(ROOT / "icons", target)
+    places = target / "places"
+    places.mkdir()
+    for name, symbol in json.loads((SRC / "places.json").read_text()).items():
+        (places / f"{name}.svg").write_text(render("folder.svg", symbol=symbol))
+    for name, aliases in {
+        "folder": ["folder-open", "inode-directory", "gtk-directory", "folder-drag-accept"],
+        "user-desktop": ["desktop"], "folder-download": ["folder-downloads"],
+        "system-file-manager": ["file-manager", "nemo", "org.gnome.Nautilus"],
+        "org.gnome.Terminal": ["utilities-terminal", "gnome-terminal"],
+        "preferences-desktop": ["cinnamon-settings", "preferences-system"],
+        "accessories-text-editor": ["xed", "org.x.editor", "org.gnome.TextEditor"],
+        "org.gnome.Calculator": ["gnome-calculator", "accessories-calculator"],
+        "org.gnome.FileRoller": ["file-roller", "package-x-generic"],
+        "xviewer": ["pix", "image-viewer", "org.gnome.eog"],
+        "thunderbird": ["org.mozilla.Thunderbird", "internet-mail"],
+        "firefox": ["firefox-esr", "org.mozilla.firefox", "web-browser"],
+        "mintinstall": ["system-software-install"],
+    }.items():
+        directory = places if (places / f"{name}.svg").exists() else target / "apps"
+        for alias in aliases:
+            (directory / f"{alias}.svg").symlink_to(f"{name}.svg")
+
+
+def check_paths():
+    if HOME.is_symlink() or (HOME.exists() and not (HOME / ".apple-temu").is_file()):
+        raise SystemExit(f"Unmanaged directory: {HOME}")
+    for relative in LINKS:
+        link = DATA / relative
+        if os.path.lexists(link) and (not link.is_symlink() or link.readlink() != HOME / relative):
+            raise SystemExit(f"Refusing to replace {link}")
+
+
+def install(desktop):
+    for base in BASE.values():
+        for file in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css", "cinnamon/cinnamon.css"):
+            if not (base / file).is_file():
+                raise SystemExit(f"Install mint-themes first. Missing {base / file}")
+    DATA.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=DATA) as temp:
+        stage = Path(temp) / "new"
+        for mode, name in THEMES.items():
+            build_theme(stage / "themes" / name, mode, desktop)
+        build_icons(stage / "icons/Apple-Temu")
+        shutil.copytree(ROOT / "wallpapers", stage / "wallpapers")
+        (stage / ".apple-temu").touch()
+        if BACKUP.exists():
+            shutil.copyfile(BACKUP, stage / BACKUP.name)
+        if HOME.exists():
+            HOME.rename(Path(temp) / "old")
+        stage.rename(HOME)
+        for relative in LINKS:
+            link = DATA / relative
+            link.parent.mkdir(parents=True, exist_ok=True)
+            if not link.is_symlink():
+                link.symlink_to(HOME / relative)
+    print(f"Installed both variants in {HOME}")
+
+
+def panel_layout():
+    # Move the existing window list without discarding applet IDs or preferences.
+    cinnamon = Gio.Settings.new("org.cinnamon")
+    panels = cinnamon.get_strv("panels-enabled")
+    if len(panels) != 1:
+        raise SystemExit("The optional dock starts from one panel. Use light or dark without --desktop.")
+    panel, monitor, _ = panels[0].split(":")
+    dock = "2" if panel == "1" else "1"
+    applets = cinnamon.get_strv("enabled-applets")
+    for i, entry in enumerate(applets):
+        parts = entry.split(":")
+        if parts[3] in ("grouped-window-list@cinnamon.org", "window-list@cinnamon.org"):
+            applets[i] = ":".join([f"panel{dock}", "center", "0", *parts[3:]])
+            break
+    else:
+        applets.append(f"panel{dock}:center:0:grouped-window-list@cinnamon.org")
+    return {
+        "panels-enabled": [f"{panel}:{monitor}:top", f"{dock}:{monitor}:bottom"],
+        "panels-height": [f"{panel}:30", f"{dock}:68"],
+        "panels-autohide": [f"{panel}:false", f"{dock}:intel"],
+        "panel-zone-icon-sizes": json.dumps([
+            {"panelId": int(panel), "left": 20, "center": 20, "right": 20},
+            {"panelId": int(dock), "left": 40, "center": 44, "right": 40}
+        ]),
+        "enabled-applets": applets
+    }
+
+
+def preferences(mode, wallpaper):
+    return {
+        "org.cinnamon.desktop.interface": {"gtk-theme": THEMES[mode], "icon-theme": "Apple-Temu"},
+        "org.cinnamon.theme": {"name": THEMES[mode]},
+        "org.cinnamon.desktop.wm.preferences": {"button-layout": LAYOUT},
+        "org.x.apps.portal": {"color-scheme": "prefer-" + mode},
+        "org.cinnamon.desktop.background.slideshow": {"slideshow-enabled": False},
+        "org.cinnamon.desktop.background": {
+            "picture-options": "zoom", "picture-uri": (HOME / "wallpapers" / wallpaper).as_uri()
+        }
+    }
+
+
+def switch(values, backup, restoring=False):
+    settings = {schema: Gio.Settings.new(schema) for schema in values}
+    for schema, changes in values.items():
+        original = backup.setdefault(schema, {})
+        for key in changes:
+            if not settings[schema].is_writable(key):
+                raise SystemExit(f"Locked setting: {schema} {key}")
+            if not restoring and key not in original:
+                user_value = settings[schema].get_user_value(key)
+                original[key] = user_value.unpack() if user_value is not None else None
+    if not restoring:
+        temp = BACKUP.with_suffix(".tmp")
+        temp.write_text(json.dumps(backup, indent=2))
+        temp.replace(BACKUP)
+    for schema, changes in values.items():
+        settings[schema].delay()
+        for key, val in changes.items():
+            if val is None:
+                settings[schema].reset(key)
+            else:
+                kind = settings[schema].get_value(key).get_type_string()
+                variant = GLib.Variant(kind, val)
+                if not settings[schema].set_value(key, variant):
+                    raise SystemExit(f"Could not change {key}")
+        settings[schema].apply()
+    Gio.Settings.sync()
+    if restoring:
+        BACKUP.unlink()
+        print("Restored previous settings")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", choices=["install", "light", "dark", "restore", "uninstall"])
+    parser.add_argument("--effects", action="store_true", help="enable Cinnamon's scale and fade animations")
+    parser.add_argument("--desktop", action="store_true", help="add a slim top panel and centered dock")
+    wallpapers = {p.stem.lower(): p.name for p in (ROOT / "wallpapers").glob("*.svg")}
+    parser.add_argument("--wallpaper", choices=wallpapers)
+    args = parser.parse_args()
+    if not args.action:
+        if not os.isatty(0):
+            parser.error("choose an action, e.g. ./apple-temu light")
+        args.action = input("Apple Temu [light/dark/install/restore/uninstall] ").strip().lower()
+        if args.action not in ["install", "restore", "uninstall", *THEMES]:
+            parser.error("unknown action")
+        if args.action in THEMES and not args.desktop:
+            args.desktop = input("Move panel to the top and add a dock? [y/N] ").lower() in ("y", "yes")
+        if args.action in THEMES and not args.effects:
+            args.effects = input("Enable window animations? [y/N] ").lower() in ("y", "yes")
+    mode = args.action
+    if (args.effects or args.desktop or args.wallpaper) and mode not in THEMES:
+        parser.error("choose light or dark with these options")
+    check_paths()
+    backup = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
+    if mode in ("restore", "uninstall"):
+        if backup:
+            switch(backup, backup, restoring=True)
+        if mode == "uninstall" and HOME.exists():
+            for relative in LINKS:
+                (DATA / relative).unlink(missing_ok=True)
+            shutil.rmtree(HOME)
+            print("Removed Apple Temu")
+        return
+
+    # Keep the pre-theme settings if the previous release is still active.
+    legacy = DATA / "orchard"
+    if mode in THEMES and not backup and (legacy / ".orchard").is_file() and (legacy / "previous.json").is_file():
+        current = Gio.Settings.new("org.cinnamon.desktop.interface").get_string("gtk-theme")
+        if current in ("Orchard-Light", "Orchard-Dark"):
+            backup = json.loads((legacy / "previous.json").read_text())
+    desktop_active = "panels-enabled" in backup.get("org.cinnamon", {})
+    panels = panel_layout() if args.desktop and not desktop_active else None
+    install(args.desktop or desktop_active)
+    if mode == "install":
+        return
+    values = preferences(mode, wallpapers.get(args.wallpaper, WALLS[mode]))
+    interface = values["org.cinnamon.desktop.interface"]
+    cursor = "Bibata-Modern-Classic" if mode == "light" else "Bibata-Modern-Ice"
+    if (Path("/usr/share/icons") / cursor / "cursors").is_dir():
+        interface["cursor-theme"] = cursor
+    if shutil.which("fc-match"):
+        for family in ("Inter", "Lato", "Noto Sans"):
+            match = subprocess.check_output(["fc-match", "-f", "%{family}", family], text=True)
+            if family in match.split(","):
+                interface["font-name"] = f"{family} 10"
+                wm = values["org.cinnamon.desktop.wm.preferences"]
+                wm["titlebar-font"] = f"{family} Semi-Bold 10"
+                wm["titlebar-uses-system-font"] = False
+                break
+    if panels:
+        values["org.cinnamon"] = panels
+    if args.effects:
+        values.setdefault("org.cinnamon", {}).update({
+            "desktop-effects-workspace": True, "desktop-effects": True,
+            "desktop-effects-map": "traditional", "desktop-effects-close": "traditional",
+            "desktop-effects-minimize": "traditional", "desktop-effects-change-size": True,
+            "window-effect-speed": 1
+        })
+    switch(values, backup)
+    print(f"Applied {THEMES[mode]}")
+
+
+if __name__ == "__main__":
+    main()

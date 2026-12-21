@@ -1,0 +1,4 @@
+Xed  left inset 15px, centers 20/20px, painted widths 12/12/12px
+Terminal  left inset 15px, centers 20/20px, painted widths 12/12/12px
+Nemo  left inset 15px, centers 20/20px, painted widths 12/12/12px
+Xviewer  left inset 15px, centers 20/20px, painted widths 12/12/12px

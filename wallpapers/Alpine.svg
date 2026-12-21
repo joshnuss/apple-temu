@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Alpine</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#5492dc"/><stop offset=".46" stop-color="#a6eeea"/><stop offset=".73" stop-color="#fff2bb"/>
+    </linearGradient>
+    <linearGradient id="cliff" x1=".2" y1=".2" x2=".9" y2=".8">
+      <stop stop-color="#3994ae"/><stop offset="1" stop-color="#85d8cc"/>
+    </linearGradient>
+    <linearGradient id="pines" x2=".45" y2=".86">
+      <stop stop-color="#046d7a"/><stop offset="1" stop-color="#072e4a"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#98eee1"/><stop offset="1" stop-color="#1987ae"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V900H0Z"/>
+  <circle cx="1090" cy="330" r="130" fill="#fff9d1"/>
+  <path fill="#92cfd4" d="M0 530L240 381L298 425L480 290L749 486L925 366L1229 521L1428 283L1600 490V716H0Z"/>
+  <path fill="url(#cliff)" d="M0 411L158 335L220 365L455 179L658 410L716 385L1062 658L1171 550L1358 452L1600 330V740H0Z"/>
+  <path fill="#ddf7ef" d="M310 294L455 179L578 319L478 259L450 287L413 265Z"/>
+  <path fill="#287b91" d="M455 179L389 358L246 421L0 568V411L158 335L220 365Z"/>
+  <path fill="url(#lake)" d="M0 668H1600V900H0Z"/>
+  <path fill="#e3ffe6" opacity=".65" d="M931 668H1222L975 689L1188 693L850 705L1091 680Z"/>
+  <path fill="#207e83" d="M0 466Q275 471 487 601T903 669H0ZM1600 393Q1432 458 1369 557T1041 667H1600Z"/>
+  <path fill="url(#pines)" d="M0 511C354 559 296 703 743 741L0 782ZM1600 498C1317 600 1515 708 889 824L1600 852Z"/>
+  <path fill="#092b43" d="M0 669C212 724 248 806 462 829L823 900H0ZM1600 721L1186 900H1600Z"/>
+</svg>
