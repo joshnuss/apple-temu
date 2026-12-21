@@ -23,6 +23,9 @@ HIDDEN_DOCKS = HOME / "hidden-docks.json"
 MENU_SIZES = HOME / "menu-sizes.json"
 MENU_APPLET = "menu@cinnamon.org"
 MENU_SIZE = 24
+ULAUNCHER = Path(GLib.get_user_config_dir()) / "ulauncher"
+LAUNCHER_LINK = ULAUNCHER / "user-themes/apple-temu"
+LAUNCHER_BACKUP = HOME / "ulauncher-previous.json"
 THEMES = {"light": "Apple-Temu-Light", "dark": "Apple-Temu-Dark"}
 WALLS = {"light": "Bloom.svg", "dark": "Nocturne.svg"}
 BASE = {"light": Path("/usr/share/themes/Mint-Y-Blue"),
@@ -164,11 +167,12 @@ def install(desktop, compact):
         for mode, name in THEMES.items():
             build_theme(stage / "themes" / name, mode, desktop, compact)
         build_icons(stage / "icons/Apple-Temu")
+        shutil.copytree(SRC / "ulauncher", stage / "ulauncher")
         shutil.copytree(ROOT / "wallpapers", stage / "wallpapers")
         (stage / ".apple-temu").touch()
         if compact:
             (stage / ".compact").touch()
-        for saved in (BACKUP, HIDDEN_DOCKS, MENU_SIZES):
+        for saved in (BACKUP, HIDDEN_DOCKS, MENU_SIZES, LAUNCHER_BACKUP):
             if saved.exists():
                 shutil.copyfile(saved, stage / saved.name)
         if HOME.exists():
@@ -180,6 +184,37 @@ def install(desktop, compact):
             if not link.is_symlink():
                 link.symlink_to(HOME / relative)
     print(f"Installed both variants in {HOME}")
+
+
+def launcher_settings():
+    path = ULAUNCHER / "settings.json"
+    try:
+        settings = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Open Ulauncher 5 once and check {path}: {exc}") from exc
+    if not isinstance(settings, dict) or "theme-name" not in settings:
+        raise SystemExit("Expected Ulauncher 5 settings with a theme-name entry.")
+    return settings
+
+
+def set_launcher_theme(restoring=False):
+    settings = launcher_settings()
+    if restoring:
+        if settings["theme-name"] == "apple-temu":
+            settings["theme-name"] = json.loads(LAUNCHER_BACKUP.read_text())
+    else:
+        LAUNCHER_LINK.parent.mkdir(parents=True, exist_ok=True)
+        if not LAUNCHER_LINK.is_symlink():
+            LAUNCHER_LINK.symlink_to(HOME / "ulauncher")
+        if not LAUNCHER_BACKUP.exists():
+            LAUNCHER_BACKUP.write_text(json.dumps(settings["theme-name"]))
+        settings["theme-name"] = "apple-temu"
+    path = ULAUNCHER / "settings.json"
+    Gio.File.new_for_path(str(path)).replace_contents(
+        json.dumps(settings, indent=4).encode(), None, False, Gio.FileCreateFlags.NONE, None)
+    if restoring:
+        LAUNCHER_BACKUP.unlink()
+    print("Restart Ulauncher to load the theme.")
 
 
 def panel_layout():
@@ -409,6 +444,7 @@ def main():
     parser.add_argument("--compact", action=argparse.BooleanOptionalAction,
                         help="use short title bars and intelligently hide the desktop top bar")
     parser.add_argument("--effects", action="store_true", help="enable Cinnamon's scale and fade animations")
+    parser.add_argument("--ulauncher", action="store_true", help="apply the Spotlight-style Ulauncher 5 theme")
     dock = parser.add_mutually_exclusive_group()
     dock.add_argument("--desktop", action="store_true", help="add a slim top panel and centered Cinnamon dock")
     dock.add_argument("--plank", action="store_true", help="start Plank and hide Cinnamon docks")
@@ -426,11 +462,18 @@ def main():
         if args.action in THEMES and not args.effects:
             args.effects = input("Enable window animations? [y/N] ").lower() in ("y", "yes")
     mode = args.action
-    if (args.effects or args.desktop or args.plank or args.wallpaper or args.compact is not None) and mode not in THEMES:
+    if (args.effects or args.desktop or args.plank or args.ulauncher or args.wallpaper or args.compact is not None) and mode not in THEMES:
         parser.error("choose light or dark with these options")
     check_paths()
+    owned_launcher = LAUNCHER_LINK.is_symlink() and LAUNCHER_LINK.readlink() == HOME / "ulauncher"
+    if args.ulauncher:
+        if os.path.lexists(LAUNCHER_LINK) and not owned_launcher:
+            raise SystemExit(f"Refusing to replace {LAUNCHER_LINK}")
+        launcher_settings()
     backup = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     if mode in ("restore", "uninstall"):
+        if LAUNCHER_BACKUP.exists() and (ULAUNCHER / "settings.json").exists():
+            set_launcher_theme(restoring=True)
         if MENU_SIZES.exists():
             fit_mint_menus(restoring=True)
         if backup:
@@ -438,6 +481,8 @@ def main():
             (HOME / ".compact").unlink(missing_ok=True)
             HIDDEN_DOCKS.unlink(missing_ok=True)
         if mode == "uninstall" and HOME.exists():
+            if owned_launcher:
+                LAUNCHER_LINK.unlink()
             for relative in LINKS:
                 (DATA / relative).unlink(missing_ok=True)
             shutil.rmtree(HOME)
@@ -515,6 +560,8 @@ def main():
     # setting the same theme name does not trigger Cinnamon's normal reload.
     same_theme = Gio.Settings.new("org.cinnamon.theme").get_string("name") == THEMES[mode]
     switch(values, backup)
+    if args.ulauncher:
+        set_launcher_theme()
     if panels or (desktop_active and (change_dock or args.compact is not None)):
         fit_mint_menus()
     if args.desktop:

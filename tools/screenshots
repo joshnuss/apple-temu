@@ -35,7 +35,7 @@ for app in apps:
         pins.append(item.name)
 dock = Gio.Settings.new_with_path("net.launchpad.plank.dock.settings", "/net/launchpad/plank/docks/dock1/")
 dock.set_strv("dock-items", pins)
-dock.set_string("theme", "Matte")
+dock.set_string("theme", "Transparent")
 dock.set_string("hide-mode", "none")
 dock.set_int("icon-size", 52)
 dock.set_boolean("pinned-only", True)
@@ -106,10 +106,12 @@ place "$viewer_id" 831,310,512,378
 place "$nemo_id" 96,111,770,535
 sleep 2
 capture "$HOME/light.png"
+python3 tools/capture-plank.py "$HOME/light-plank.png"
 ./apple-temu dark
 sleep 2
 wmctrl -i -a "$viewer_id"
 sleep .7
 capture "$HOME/dark.png"
+python3 tools/capture-plank.py "$HOME/dark-plank.png"
 SESSION
 ./tools/previews "$tmp/Home"

@@ -94,6 +94,35 @@ test "$(gsettings get org.cinnamon.desktop.interface cursor-theme)" = "$cursor"
 test "$(gsettings get org.cinnamon.desktop.background picture-uri)" = "'file:///tmp/Old%20Wallpaper.jpg'"
 test ! -e "$XDG_DATA_HOME/apple-temu"
 test -z "$(find "$XDG_DATA_HOME" -type l -print -quit)"
+# Ulauncher is optional. Preserve the terminal and hotkey across theme changes.
+launcher="$XDG_CONFIG_HOME/ulauncher"
+mkdir -p "$launcher"
+echo '{"theme-name":"dark","terminal-command":"ghostty","hotkey-show-app":"<Primary>space"}' >"$launcher/settings.json"
+cp "$launcher/settings.json" "$HOME/initial-launcher"
+./apple-temu light --ulauncher
+./apple-temu dark
+grep -q '"theme-name": "apple-temu"' "$launcher/settings.json"
+test -f "$launcher/user-themes/apple-temu/search.svg"
+if [[ -f /usr/share/ulauncher/themes/light/manifest.json ]]; then
+    XDG_CACHE_HOME="$HOME/.cache" /usr/bin/python3 - <<'PYTEST'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+from ulauncher.utils.Theme import Theme, load_available_themes
+load_available_themes()
+theme = Theme.get_current()
+assert theme.get("name") == "apple-temu"
+theme.validate()
+Gtk.CssProvider().load_from_path(theme.compile_css())
+PYTEST
+fi
+./apple-temu uninstall
+test ! -L "$launcher/user-themes/apple-temu"
+/usr/bin/python3 - "$launcher/settings.json" "$HOME/initial-launcher" <<'PYTEST'
+import json, sys
+from pathlib import Path
+assert json.loads(Path(sys.argv[1]).read_text()) == json.loads(Path(sys.argv[2]).read_text())
+PYTEST
 # A bottom panel per monitor, with both types of window list.
 menu="$XDG_CONFIG_HOME/cinnamon/spices/menu@cinnamon.org/0.json"
 mkdir -p "$(dirname "$menu")"

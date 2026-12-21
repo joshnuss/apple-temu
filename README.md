@@ -5,7 +5,7 @@ A macOS-inspired theme for Linux Mint 22.3 Cinnamon, built on Mint-Y Blue.
 [![Light preview](screenshots/light.svg)](screenshots/light.svg)
 [![Dark preview](screenshots/dark.svg)](screenshots/dark.svg)
 
-*Previews show Plank with its Matte theme and the included wallpapers.*
+*Previews show Plank with its Transparent theme and the included wallpapers.*
 
 ## Install
 
@@ -17,6 +17,7 @@ Run `./apple-temu` from the project folder or choose a command below. No sudo ne
 | `./apple-temu dark --desktop --effects` | Dark mode with a top panel, dock and animations |
 | `./apple-temu light --desktop --compact` | Shorter title bars and panels that hide when windows overlap |
 | `./apple-temu light --plank` | Start Plank and hide Cinnamon’s bottom docks |
+| `./apple-temu light --ulauncher` | Spotlight-style search in Ulauncher 5. Restart Ulauncher once. |
 | `./apple-temu install` | Install without changing settings |
 | `./apple-temu restore` | Restore previous settings |
 | `./apple-temu uninstall` | Restore settings and remove the theme |

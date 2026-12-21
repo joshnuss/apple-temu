@@ -1,0 +1,69 @@
+/* Resolve colors from GTK so a single Ulauncher 5 theme follows both modes. */
+.app {
+  background-color: alpha(@theme_bg_color, .97);
+  color: @theme_text_color;
+  border: 1px solid alpha(@theme_text_color, .18);
+  border-radius: 18px;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), 0 6px 14px rgba(0,0,0,.24);
+}
+
+.app.no-window-shadow { box-shadow: none; }
+
+.app .input, .app .input:focus {
+  background: transparent url("search.svg") no-repeat left center;
+  padding: 1px 0 1px 36px;
+  border: none;
+  box-shadow: none;
+  color: @theme_text_color;
+  caret-color: #3280ed;
+  font-size: 18pt;
+  font-weight: 400;
+}
+.app .input:dir(rtl) {
+  background-position: right center;
+  padding: 1px 36px 1px 0;
+}
+.app .input selection {
+  background-color: alpha(#3280ed, .32);
+  color: @theme_text_color;
+}
+.app .prefs-btn {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 8px;
+  padding: 5px;
+  opacity: .72;
+}
+.app .prefs-btn:hover {
+  background-color: alpha(@theme_text_color, .10);
+  opacity: 1;
+}
+
+.item-box {
+  margin: 1px 8px;
+  border-radius: 10px;
+}
+.item-box .item-name {
+  color: @theme_text_color;
+  font-size: 11pt;
+  font-weight: 500;
+}
+.item-box .item-descr, .item-box .item-shortcut {
+  color: alpha(@theme_text_color, .72);
+  font-size: 9pt;
+  text-shadow: none;
+}
+.item-box .item-shortcut {
+  font-weight: 500;
+}
+.item-box:hover { background-color: alpha(@theme_text_color, .07); }
+.selected.item-box, .selected.item-box:hover {
+  border: none;
+  background-color: #0867d1;
+}
+.selected.item-box .item-name, .selected.item-box .item-text { color: white; }
+.selected.item-box .item-descr, .selected.item-box .item-shortcut {
+  color: rgba(255,255,255,.9);
+  text-shadow: none;
+}

@@ -22,6 +22,37 @@ def capture_bytes(mode):
     return base64.b64decode(href.split(",", 1)[1], validate=True)
 
 
+def plank_layer(mode, screen, regions):
+    # Reuse the native transparent layer when regenerating an existing SVG.
+    if len(sys.argv) > 1:
+        path = Path(sys.argv[1]) / f"{mode}-plank.png"
+        data = path.read_bytes() if path.exists() else None
+    else:
+        svg = ET.parse(shots / f"{mode}.svg")
+        layer = svg.find("{http://www.w3.org/2000/svg}image[@id='plank']")
+        data = base64.b64decode(layer.attrib["{http://www.w3.org/1999/xlink}href"].split(",")[1]) if layer is not None else None
+    if data:
+        alpha = Image.open(io.BytesIO(data)).getchannel("A")
+        if alpha.getextrema() == (0, 255) and alpha.getpixel((720, 90)) < 20:
+            png = base64.b64encode(data).decode("ascii")
+            return f'<image id="plank" x="0" y="780" width="1440" height="120" xlink:href="data:image/png;base64,{png}"/>'
+
+    # Some X servers only expose the composited display. Clip each scanline
+    # around the actual painted icons so wallpaper shows between them.
+    import re
+    strip = screen.crop((0, 780, 1440, 900)).convert("L")
+    bounds = strip.getbbox()
+    if not bounds or bounds[2] - bounds[0] < 200:
+        raise SystemExit(f"No dock found in the {mode} capture")
+    path = []
+    for y in range(strip.height):
+        row = strip.crop((0, y, strip.width, y+1)).tobytes()
+        for run in re.finditer(rb"[\x06-\xff]+", row):
+            path.append(f"M{run.start()} {780+y}h{run.end()-run.start()}v1H{run.start()}Z")
+    regions.append(f'<path d="{"".join(path)}"/>')
+    return ""
+
+
 # Window geometry in tools/screenshots. Read the outer footer edge from the
 # black Xvfb backdrop so GTK padding changes never crop off the corners.
 def window_height(screen, x, y, width, client_height):
@@ -48,14 +79,7 @@ for mode, wallpaper in (("light", "Bloom"), ("dark", "Nocturne")):
         rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11"/>'
         regions.append(rect)
         shadows.append(rect)
-    # Plank sizes its surface from the pinned apps and theme padding.
-    strip = screen.crop((0, 780, 1440, 900)).convert("L")
-    bounds = strip.point(lambda value: 255 if value > 12 else 0).getbbox()
-    if not bounds or bounds[2] - bounds[0] < 200:
-        raise SystemExit(f"No dock found in the {mode} capture")
-    left, top, right, bottom = bounds
-    regions.append(f'<rect x="{left}" y="{780+top}" width="{right-left}" '
-                   f'height="{bottom-top}" rx="4"/>')
+    plank = plank_layer(mode, screen, regions)
     png = base64.b64encode(capture).decode("ascii")
     (shots / f"{mode}.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
   <title>Apple Temu {mode.title()}</title>
@@ -68,5 +92,6 @@ for mode, wallpaper in (("light", "Bloom"), ("dark", "Nocturne")):
   {sky}
   <g fill="#15092b" transform="translate(0 13)" opacity=".32" filter="url(#shadow)">{''.join(shadows)}</g>
   <image width="1440" height="900" clip-path="url(#capture)" xlink:href="data:image/png;base64,{png}"/>
+{plank}
 </svg>
 ''')
