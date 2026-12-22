@@ -1,5 +1,7 @@
 {
   "light": {
+    "active_tab": "#ffffff", "active_icon": "#005fc9",
+    "field": "#ffffff", "track": "#d9d9de",
     "base": "#f6f6f8", "ink": "#202126", "top": "#fafafc", "bar": "#efeff2",
     "edge": "rgba(15,20,35,.16)", "shine": "rgba(255,255,255,.85)",
     "glass": "rgba(250,250,255,.83)", "sheet": "rgba(248,248,252,.97)",
@@ -7,6 +9,8 @@
     "blue": "#1483ff", "accent": "#0069dc"
   },
   "dark": {
+    "active_tab": "#505055", "active_icon": "#75bcff",
+    "field": "#36363b", "track": "#505055",
     "base": "#252529", "ink": "#f3f3f7", "top": "#39393e", "bar": "#303034",
     "edge": "rgba(255,255,255,.14)", "shine": "rgba(255,255,255,.09)",
     "glass": "rgba(27,27,34,.84)", "sheet": "rgba(43,43,50,.97)",

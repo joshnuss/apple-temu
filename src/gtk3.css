@@ -1,3 +1,8 @@
+/* Transparent video windows can show the desktop through the header border. */
+.csd headerbar.titlebar, .csd .titlebar:not(headerbar) {
+  border-bottom-color: $bar;
+}
+
 .background:not(.maximized):not(.tiled):not(.fullscreen) .titlebar,
 window.csd:not(.maximized):not(.tiled):not(.fullscreen) decoration {
   border-top-left-radius: 12px;
@@ -25,25 +30,25 @@ menubar > menuitem:hover, .menubar > menuitem:hover {
 
 /* Give the menu and its separate popup window matching corners. */
 window.background.popup.csd, window.background.popup.csd:backdrop {
-  border-radius: 10px;
+  border-radius: 12px;
   background-color: transparent;
 }
 window.popup.csd decoration, window.popup.csd decoration:backdrop {
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.18), 0 0 0 1px $edge;
+  border-radius: 12px;
+  box-shadow: 0 5px 16px rgba(0,0,0,.2), 0 0 0 1px $edge;
 }
 
 menu, .menu, .csd menu, .csd .menu {
-  padding: 6px;
-  background-color: $base;
+  padding: 5px;
+  background-color: $sheet;
   color: $ink;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 menu menuitem, .menu menuitem {
   min-height: 18px;
-  padding: 5px 10px;
-  border-radius: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
 }
 
 menu separator, .csd menu separator, .menu separator, .csd .menu separator {
@@ -51,9 +56,12 @@ menu separator, .csd menu separator, .menu separator, .csd .menu separator {
   background-color: $edge;
 }
 
-menu menuitem:hover, .menu menuitem:hover {
+menu menuitem:hover:not(:disabled), .menu menuitem:hover:not(:disabled) {
   color: white;
-  background-color: $accent;
+  background: $accent;
+}
+menu menuitem:disabled, .menu menuitem:disabled {
+  color: alpha($ink,.42);
 }
 
 menu menuitem > label:dir(ltr) { padding-left: 4px; }
@@ -65,9 +73,45 @@ menu menuitem:hover accelerator, .menu menuitem:hover accelerator {
   color: rgba(255,255,255,.9);
 }
 
+popover.background:not(.osd), .csd popover.background:not(.osd) {
+  border-color: $edge;
+  background-color: $sheet;
+  border-radius: 12px;
+  padding: 5px;
+}
+popover modelbutton.flat {
+  padding: 4px 10px;
+  min-height: 18px;
+  border-radius: 7px;
+}
+popover modelbutton.flat:hover:not(:disabled) {
+  background: $accent;
+  color: white;
+}
+
 .nemo-window toolbar, .nemo-window menubar {
   background-color: $bar;
   border-color: $edge;
+}
+
+/* Keep the path scrollers and folder buttons in one rounded group. */
+.nemo-window .path-bar.linked:not(.vertical) > button {
+  background: $field;
+  border-color: $edge;
+  box-shadow: none;
+}
+.nemo-window .path-bar.linked:not(.vertical) > button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.nemo-window .path-bar.linked:not(.vertical) > button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.nemo-window .path-bar.linked:not(.vertical) > button:hover:not(:disabled) {
+  background: $side;
+}
+.nemo-window .path-bar.linked:not(.vertical) > button:checked {
+  background: $selected;
+  color: $active_icon;
 }
 
 .nemo-window .places-treeview {
@@ -121,7 +165,7 @@ window.csd:not(.popup):not(.maximized):not(.fullscreen):not(.tiled) decoration:b
   box-shadow: 0 5px 18px rgba(0,0,0,.13), 0 0 0 1px $edge;
 }
 
-.nemo-window statusbar, .xed-window statusbar,
+.nemo-window box.toolbar, .nemo-window statusbar, .xed-window statusbar,
 .nemo-window statusbar:backdrop, .xed-window statusbar:backdrop {
   background-color: $base;
   border: none;
@@ -137,6 +181,11 @@ window.ssd:not(.maximized):not(.fullscreen):not(.tiled) decoration headerbar.def
 
 /* Nemo puts the view controls and zoom slider beside GtkStatusbar in a box.
  * The rounded frame already supplies the space beneath this row. */
+.nemo-window box.toolbar.horizontal {
+  background-image: none;
+  box-shadow: none;
+  padding: 0;
+}
 .nemo-window box.toolbar > button {
   min-width: 24px;
   min-height: 20px;

@@ -50,7 +50,8 @@ def gtk(mode, version, dest):
     css = f'@import url("{base.as_uri()}");\n'
     # Mint-Y sets a larger background size on GTK 4 state changes.
     controls = [s + state for s in selectors for state in ("", ":hover", ":active", ":checked")]
-    css += render("gtk.css", **PALETTES[mode], buttons=",\n".join(controls),
+    css += render("gtk.css", **PALETTES[mode], focus="focus" if version == 3 else "focus-within",
+                  buttons=",\n".join(controls),
                   images=", ".join(s + " image" for s in selectors))
     css += render(f"gtk{version}.css", **PALETTES[mode])
     for selector, (key, color) in zip(selectors, lights.items()):
@@ -177,6 +178,7 @@ def install(desktop, compact):
         for mode, name in THEMES.items():
             build_theme(stage / "themes" / name, mode, desktop, compact)
         build_icons(stage / "icons/Apple-Temu")
+        shutil.copyfile(SRC / "desktop.css", stage / "desktop.css")
         shutil.copytree(SRC / "ulauncher", stage / "ulauncher")
         shutil.copytree(ROOT / "wallpapers", stage / "wallpapers")
         (stage / ".apple-temu").touch()
@@ -404,6 +406,25 @@ def fit_mint_menus(restoring=False):
         MENU_SIZES.unlink(missing_ok=True)
 
 
+def desktop_styles(restoring=False):
+    # Nemo and Cinnamon's lock screen load application CSS above theme rules.
+    path = Path(GLib.get_user_config_dir()) / "gtk-3.0/gtk.css"
+    rule = f'@import url("{(HOME / "desktop.css").as_uri()}");\n'.encode()
+    css = path.read_bytes() if path.exists() else b""
+    if restoring:
+        updated = css.replace(rule, b"", 1)
+    else:
+        updated = css if rule in css else rule + css
+    if updated == css:
+        return
+    if not updated:
+        path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Gio.File.new_for_path(str(path)).replace_contents(
+        updated, None, False, Gio.FileCreateFlags.NONE, None)
+
+
 def set_qt_font(family=None):
     """Update only the family of an existing qt5ct general font, or restore it."""
     path = Path(GLib.get_user_config_dir()) / "qt5ct/qt5ct.conf"
@@ -520,6 +541,7 @@ def main():
         launcher_settings()
     backup = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     if mode in ("restore", "uninstall"):
+        desktop_styles(restoring=True)
         set_qt_font()
         if LAUNCHER_BACKUP.exists() and (ULAUNCHER / "settings.json").exists():
             set_launcher_theme(restoring=True)
@@ -566,6 +588,9 @@ def main():
                 font_family = family
                 interface["font-name"] = f"{family} 10"
                 values["org.nemo.desktop"] = {"font": interface["font-name"]}
+                values["org.cinnamon.desktop.screensaver"] = {
+                    "font-time": f"{family} 64", "font-date": f"{family} 22",
+                }
                 values["org.gnome.desktop.interface"] = {"document-font-name": interface["font-name"]}
                 wm = values["org.cinnamon.desktop.wm.preferences"]
                 wm["titlebar-font"] = f"{family} Semi-Bold 10"
@@ -613,6 +638,7 @@ def main():
     # setting the same theme name does not trigger Cinnamon's normal reload.
     same_theme = Gio.Settings.new("org.cinnamon.theme").get_string("name") == THEMES[mode]
     switch(values, backup)
+    desktop_styles()
     if font_family:
         set_qt_font(font_family)
     if args.ulauncher:

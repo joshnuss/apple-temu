@@ -1,12 +1,15 @@
 /* Top panel shared by the Cinnamon and Plank layouts. */
 #panel.panel-top {
-  background-color: $glass;
-  padding: 0 5px;
   font-weight: normal;
-  box-shadow: 0 1px 3px rgba(0,0,0,.12);
 }
 #panel.panel-top #panelLeft {
   spacing: 0;
+}
+#panel.panel-top #panelLeft:ltr {
+  padding-left: 5px;
+}
+#panel.panel-top #panelLeft:rtl {
+  padding-right: 5px;
 }
 #panel.panel-top #panelLeft .system-status-icon {
   padding: 0;
@@ -26,7 +29,12 @@
 }
 #panel.panel-top #panelRight {
   spacing: 0;
-  padding-right: 6px;
+}
+#panel.panel-top #panelRight:ltr {
+  padding-right: 11px;
+}
+#panel.panel-top #panelRight:rtl {
+  padding: 0 6px 0 5px;
 }
 .panel-top .applet-separator {
   padding: 5px 4px;

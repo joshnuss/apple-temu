@@ -24,6 +24,8 @@ Run `./apple-temu` from the project folder or choose a command below. No sudo ne
 
 Options work with either mode. Use `--no-compact` to return to regular spacing. Apps with custom title bars may look different.
 
+Both modes style Cinnamon’s lock screen. For the separate, system-wide Slick Greeter login screen, run `sudo ./tools/sign-in apply` to center the panel and use Nocturne. Run `sudo ./tools/sign-in restore` to restore the saved greeter settings. Changes take effect at the next sign-in.
+
 On X11, install Plank with `sudo apt install plank`. Add `plank` to Startup Applications to run it at login. To switch back, quit Plank and use `--desktop`.
 
 For Genie minimization, install [Magic Lamp Effect](https://cinnamon-spices.linuxmint.com/extensions/view/102) under **System Settings → Extensions → Download** and enable it under **Manage**. `--effects` uses Cinnamon’s built-in animations.

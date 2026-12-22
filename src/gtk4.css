@@ -1,3 +1,10 @@
+entry.search > image:first-child:dir(ltr), searchentry > image:first-child:dir(ltr) {
+  margin-right: 6px;
+}
+entry.search > image:first-child:dir(rtl), searchentry > image:first-child:dir(rtl) {
+  margin-left: 6px;
+}
+
 window.csd:not(.maximized):not(.fullscreen):not(.tiled) {
   border-radius: 12px;
   box-shadow: 0 9px 28px rgba(0,0,0,.19), 0 0 0 1px $edge;
@@ -21,18 +28,27 @@ menubar > item {
   border-radius: 5px;
 }
 popover.menu > contents, menubar > item popover.menu.background > contents {
-  padding: 6px;
-  background-color: $base;
-  border-radius: 10px;
+  padding: 5px;
+  background: $sheet;
+  color: $ink;
+  border-radius: 12px;
+  box-shadow: 0 5px 16px rgba(0,0,0,.2), 0 0 0 1px $edge;
 }
 
 popover.menu modelbutton, menubar > item popover.menu modelbutton {
   min-height: 18px;
-  padding: 5px 10px;
-  border-radius: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
 }
 
-popover.menu modelbutton:hover {
-  background-color: $accent;
+popover.menu modelbutton:hover:not(:disabled), popover.menu modelbutton:focus-visible {
+  background: $accent;
   color: white;
+}
+popover.menu modelbutton:disabled {
+  color: alpha($ink,.42);
+}
+popover.menu separator {
+  margin: 4px 8px;
+  background-color: $edge;
 }

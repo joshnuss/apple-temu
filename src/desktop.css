@@ -1,0 +1,57 @@
+.nemo-desktop.nemo-canvas-item:not(:hover):not(:selected) {
+  color: white;
+  text-shadow: 0 0 2px black, 0 0 3px black, 0 0 6px rgba(0,0,0,.5);
+}
+
+/* Cinnamon loads its own lock-screen stylesheet above the GTK theme. */
+.csstage .clock {
+  color: white;
+  text-shadow: 0 1px 4px rgba(0,0,0,.7), 0 2px 14px rgba(0,0,0,.45);
+}
+.csstage .unlockbox {
+  padding: 12px 22px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 24px;
+  background: rgba(24,24,32,.78);
+  color: white;
+  text-shadow: none;
+  box-shadow: 0 8px 28px rgba(0,0,0,.22);
+}
+.csstage .unlockbox > label {
+  font-weight: 600;
+}
+.csstage .faceimage {
+  border: 2px solid rgba(255,255,255,.56);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.csstage .passwordentry {
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 12px;
+  background: rgba(0,0,0,.3);
+  color: white;
+  caret-color: white;
+}
+.csstage .passwordentry image, .csstage .transparentbutton image {
+  color: white;
+}
+.csstage .transparentbutton {
+  border-radius: 50%;
+  background: rgba(255,255,255,.13);
+}
+.csstage .unlockbox .transparentbutton {
+  padding: 6px;
+}
+.csstage .unlockbox .transparentbutton image {
+  -gtk-icon-transform: scale(.82);
+}
+.csstage .transparentbutton:hover {
+  background: rgba(255,255,255,.23);
+}
+.csstage .passwordentry:focus, .csstage .transparentbutton:focus {
+  border-color: #75bcff;
+  box-shadow: 0 0 0 3px rgba(40,143,255,.48);
+}
+.csstage .auth-message { color: #ffaaa4; }
+.csstage .caps-message { color: #ffd48a; }

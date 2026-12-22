@@ -3,10 +3,21 @@ stage, #panel {
   color: $ink;
 }
 
-.panel-top, .panel-bottom, .panel-left, .panel-right {
+.panel-bottom, .panel-left, .panel-right {
   color: $ink;
   background-color: $glass;
   box-shadow: 0 0 7px rgba(0,0,0,.18);
+}
+
+/* Cinnamon keeps one pixel of the panel for hover, but hides all three sections. */
+#panel.panel-top {
+  background-color: transparent;
+  box-shadow: none;
+}
+#panel.panel-top #panelLeft,
+#panel.panel-top #panelCenter,
+#panel.panel-top #panelRight {
+  background-color: $glass;
 }
 
 #panel .applet-box, #panel .grouped-window-list-item-box {

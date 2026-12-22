@@ -39,13 +39,183 @@ button.suggested-action:active, button.default:active {
   background-image: linear-gradient(to bottom, $accent, $accent);
 }
 
-entry, spinbutton, searchentry {
+entry, entry.search, searchentry, spinbutton, dropdown > button,
+combobox > .linked:not(.vertical) > button.combo:only-child {
   border-radius: 7px;
 }
 
-entry:focus, spinbutton:focus, searchentry:focus {
+spinbutton:not(.vertical):dir(ltr) > entry, spinbutton:not(.vertical):dir(ltr) > text,
+spinbutton:not(.vertical):dir(rtl) > button.up {
+  border-radius: 7px 0 0 7px;
+}
+spinbutton:not(.vertical):dir(rtl) > entry, spinbutton:not(.vertical):dir(rtl) > text,
+spinbutton:not(.vertical):dir(ltr) > button.up {
+  border-radius: 0 7px 7px 0;
+}
+
+entry:not(.flat):not(.error):not(.warning):not(:disabled),
+searchentry:not(:disabled), spinbutton > text:not(.error):not(.warning):not(:disabled) {
+  background-color: $field;
+  color: $ink;
+  border-color: $edge;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.06);
+}
+
+/* Use the focus state of the editable child on GTK 4. */
+entry:not(.flat):not(.error):not(.warning):$focus,
+spinbutton > text:not(.error):not(.warning):$focus, searchentry:$focus {
   border-color: $blue;
-  box-shadow: 0 0 0 3px alpha($blue,.28);
+  box-shadow: 0 0 0 3px alpha($blue,.32);
+}
+
+/* Keep validation colors on the border so the text stays legible. */
+entry.error:not(:disabled), spinbutton > text.error:not(:disabled),
+entry.warning:not(:disabled), spinbutton > text.warning:not(:disabled) {
+  color: $ink;
+  background-color: $field;
+}
+entry.error image, entry.warning image, spinbutton > text.error image, spinbutton > text.warning image {
+  color: $ink;
+}
+entry.error:not(:disabled), spinbutton > text.error:not(:disabled) {
+  border-color: #ec5148;
+}
+entry.warning:not(:disabled), spinbutton > text.warning:not(:disabled) {
+  border-color: #da8c1c;
+}
+entry.error:$focus, entry.warning:$focus, spinbutton > text.error:$focus, spinbutton > text.warning:$focus {
+  box-shadow: 0 0 0 3px alpha($blue,.32);
+}
+
+combobox button.combo:not(:disabled):not(:active):not(:checked),
+dropdown > button:not(:disabled):not(:active):not(:checked) {
+  background-image: linear-gradient(to bottom, $top, $field);
+  border-color: $edge;
+  color: $ink;
+  box-shadow: 0 1px 2px rgba(0,0,0,.1);
+}
+combobox button.combo:hover:not(:disabled), dropdown > button:hover:not(:disabled) {
+  border-color: alpha($ink,.32);
+}
+
+checkbutton > check, checkbutton > radio, radiobutton > radio {
+  -gtk-icon-source: none;
+  min-width: 14px;
+  min-height: 14px;
+  background: $field;
+  border: 1px solid alpha($ink,.28);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.08);
+}
+checkbutton > radio, radiobutton > radio {
+  border-radius: 50%;
+}
+checkbutton > check:checked, checkbutton > check:indeterminate,
+checkbutton > radio:checked, radiobutton > radio:checked {
+  background: linear-gradient(to bottom, $blue, $accent);
+  border-color: $accent;
+  color: white;
+  box-shadow: none;
+}
+checkbutton > check:checked, checkbutton > check:checked:disabled {
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+checkbutton > check:indeterminate, checkbutton > check:indeterminate:disabled {
+  -gtk-icon-source: -gtk-icontheme("list-remove-symbolic");
+}
+checkbutton > radio:checked, radiobutton > radio:checked {
+  -gtk-icon-source: none;
+  background: radial-gradient(circle, white 30%, $blue 40%, $accent 75%);
+}
+checkbutton > check:disabled, checkbutton > radio:disabled, radiobutton > radio:disabled {
+  -gtk-icon-source: none;
+  opacity: .5;
+  background: $track;
+  border-color: $edge;
+  color: $ink;
+}
+checkbutton > radio:checked:disabled, radiobutton > radio:checked:disabled {
+  -gtk-icon-source: none;
+  background: radial-gradient(circle, $ink 30%, $track 40%);
+}
+
+toolbar, .toolbar, .primary-toolbar {
+  background-color: $bar;
+  border-color: $edge;
+  box-shadow: inset 0 -1px $edge;
+}
+toolbar.horizontal:not(.osd), .toolbar.horizontal:not(.osd), searchbar > revealer > box {
+  padding: 5px 8px;
+  background-image: linear-gradient(to bottom, $base, $bar);
+  box-shadow: inset 0 -1px $edge;
+}
+toolbar.vertical, .toolbar.vertical {
+  box-shadow: inset -1px 0 $edge;
+}
+toolbar button.flat, .toolbar button.flat, .toolbar > button.image-button,
+headerbar button.flat:not(.titlebutton) {
+  border-radius: 7px;
+}
+toolbar button.flat:hover, .toolbar button.flat:hover, .toolbar > button.image-button:hover,
+headerbar button.flat:not(.titlebutton):hover {
+  background: $selected;
+  border-color: transparent;
+  box-shadow: none;
+}
+toolbar button.flat:checked, .toolbar button.flat:checked, .toolbar > button.image-button:checked,
+headerbar button.flat:not(.titlebutton):checked {
+  background: alpha($blue,.15);
+  color: $active_icon;
+  border-color: transparent;
+  box-shadow: none;
+}
+toolbar button.flat:active, .toolbar button.flat:active, .toolbar > button.image-button:active {
+  background: alpha($ink,.16);
+}
+
+/* Keep tab dimensions stable when switching pages or hovering a close button. */
+notebook > header {
+  background: $side;
+}
+notebook > header.top, notebook > header.bottom,
+notebook > header.left, notebook > header.right {
+  box-shadow: none;
+  padding: 2px;
+}
+notebook > header.top > tabs > tab, notebook > header.bottom > tabs > tab,
+notebook > header.left > tabs > tab, notebook > header.right > tabs > tab {
+  margin: 2px;
+  padding: 3px 11px;
+  border: none;
+  border-radius: 7px;
+  color: alpha($ink,.75);
+}
+notebook > header.top > tabs > tab + tab, notebook > header.bottom > tabs > tab + tab,
+notebook > header.left > tabs > tab + tab, notebook > header.right > tabs > tab + tab {
+  margin: 2px;
+}
+notebook > header.top > tabs > tab:hover:not(:checked),
+notebook > header.bottom > tabs > tab:hover:not(:checked),
+notebook > header.left > tabs > tab:hover:not(:checked),
+notebook > header.right > tabs > tab:hover:not(:checked) {
+  background: $selected;
+  box-shadow: none;
+  color: $ink;
+}
+notebook > header > tabs > tab:checked {
+  background: $active_tab;
+  color: $ink;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15), inset 0 1px $shine;
+}
+notebook > header > tabs > tab button.flat {
+  border-radius: 50%;
+  min-width: 18px;
+  min-height: 18px;
+  color: alpha($ink,.65);
+}
+notebook > header > tabs > tab button.flat:hover {
+  background: alpha($ink,.12);
+  color: $ink;
 }
 
 switch, headerbar switch, .primary-toolbar toolbar switch, row:selected switch {
@@ -72,8 +242,91 @@ switch slider, switch:checked slider {
 
 switch image { color: transparent; }
 
-popover > contents, tooltip {
+popover > contents {
   border-radius: 11px;
+}
+
+tooltip.background, tooltip.background.csd {
+  background: $sheet;
+  color: $ink;
+  border: 1px solid $edge;
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+tooltip.background label, tooltip.background image {
+  color: $ink;
+  padding: 0;
+}
+
+/* Keep secondary and destructive actions distinct from the default action. */
+window .dialog-action-area {
+  margin: 6px 10px 12px;
+}
+window .dialog-action-area button.text-button,
+window .dialog-action-area button.text-button:first-child,
+window .dialog-action-area button.text-button:last-child,
+window.dialog.message.csd .dialog-action-area button.text-button,
+window.dialog.message.csd .dialog-action-area button.text-button:first-child,
+window.dialog.message.csd .dialog-action-area button.text-button:last-child {
+  min-width: 62px;
+  padding: 5px 12px;
+  margin: 0 4px;
+  border: 1px solid $edge;
+  border-radius: 8px;
+}
+.dialog-action-area button.text-button:not(.suggested-action):not(.default):not(.destructive-action):not(:disabled) {
+  background: $field;
+  color: $ink;
+  box-shadow: 0 1px 2px rgba(0,0,0,.09);
+}
+.dialog-action-area button.text-button:not(.suggested-action):not(.default):not(.destructive-action):hover:not(:disabled) {
+  background: $side;
+}
+window.dialog.message .titlebar, .message-dialog .titlebar {
+  background: $base;
+  border-bottom: none;
+}
+
+/* Keep a transparent drag area around the visible scrollbar thumb. */
+scrollbar, scrollbar.top, scrollbar.bottom, scrollbar.left, scrollbar.right {
+  background: transparent;
+  border: none;
+}
+scrollbar slider {
+  min-width: 5px;
+  min-height: 5px;
+  margin: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background-clip: padding-box;
+  background-color: alpha($ink,.37);
+}
+scrollbar slider:hover { background-color: alpha($ink,.52); }
+scrollbar slider:hover:active { background-color: alpha($ink,.67); }
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider {
+  border-color: transparent;
+  background-color: alpha($ink,.8);
+}
+
+scale trough {
+  border-radius: 8px;
+  background-color: $track;
+}
+scale slider, scale slider:active, scale trough slider, scale trough slider:active {
+  background: white;
+  border: 1px solid rgba(0,0,0,.15);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,.24);
+}
+scale slider:hover, scale trough slider:hover {
+  box-shadow: 0 1px 4px rgba(0,0,0,.32);
+}
+scale slider:active, scale trough slider:active {
+  box-shadow: 0 0 0 3px alpha($blue,.25);
+}
+scale slider:disabled, scale trough slider:disabled {
+  background: $base;
+  box-shadow: none;
 }
 
 .sidebar, .sidebar list, .nemo-window .sidebar, .nemo-window .sidebar .view {
@@ -97,7 +350,18 @@ popover > contents, tooltip {
   color: $blue;
 }
 
-progressbar progress, scale highlight {
+progressbar trough {
+  border: none;
+  border-radius: 8px;
+  background-color: $track;
+}
+progressbar.horizontal trough, progressbar.horizontal progress {
+  min-height: 6px;
+}
+progressbar.vertical trough, progressbar.vertical progress {
+  min-width: 6px;
+}
+progressbar trough progress, scale highlight {
   background-color: $blue;
   border-color: transparent;
   border-radius: 8px;
